@@ -1,7 +1,7 @@
 # HANDOFF – Mon CAP Logistique
 
 Prompt de reprise pour une nouvelle session (Claude ou développeur). À coller en début de session.
-Dernière mise à jour : 2026-10-13.
+Dernière mise à jour : 2026-12-02 (section « Depuis le 13 octobre » ajoutée ; le reste date du 13/10).
 
 ```
 Tu reprends le projet « Mon CAP Logistique », un site de révision pour des élèves de CAP Opérateur logistique
@@ -58,6 +58,11 @@ mettre q.answers[0] dans #ti puis checkTyped()), ouvrir les 124 fiches, zéro er
 Peu de texte, pictogrammes, voix 🔊 sur chaque texte, boutons ≥ 44 px, couleurs douces, pas de chronomètre ni
 de classement (rythme calme), récompenses sobres. Le drapeau britannique est dessiné en SVG (constante UK)
 car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en emoji.
+
+## Depuis le 13 octobre (relevé dans git log, non retesté)
+- 14/10 : calendrier réel (semaine sur l'accueil, vue mensuelle, jours d'étude) et alternance des formats dans les séances.
+- 02/12 : espace parents avec une section Accompagnement et la fiche de cycle ; la fiche de cycle s'affiche en cartes sur téléphone. Le dossier `accompagnement/` est apparu à la racine.
+- Les notes « Pas de Node ni de Playwright » et « Rien n'a été testé sur un vrai téléphone » ci-dessous datent du 13/10 : à revérifier.
 
 ## Limites connues, non testées
 - Rien n'a été testé sur un vrai téléphone (clavier mobile, pincement, survol souris).
