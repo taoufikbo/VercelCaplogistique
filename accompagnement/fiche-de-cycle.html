@@ -54,6 +54,39 @@ tr.off .pause{display:block}
 .leg{margin-top:6px;font-size:11px;color:#44515C;display:flex;justify-content:space-between;gap:10px}
 .mini{display:flex;gap:10px;align-items:center;margin-top:3px}
 .mini .box{width:15px;height:15px;line-height:11px;font-size:12px;border-width:1.5px}
+@media screen and (max-width:700px){
+ .bar{padding:10px 12px}.bar h1{display:none}.bar button{min-height:44px}
+ .help{padding:0 12px}
+ .wrap{padding:12px 8px 32px;overflow-x:hidden}
+ .sheet{width:100%;min-height:0;padding:12px}
+ .head{flex-direction:column;align-items:stretch}
+ .head h2{font-size:22px;white-space:normal}
+ .fields{flex-direction:column;align-items:stretch;gap:8px}
+ .fields label{justify-content:space-between}
+ .fields input{flex:1;min-width:0;min-height:36px}
+ .fields .n{flex:none;width:60px}
+ table,tbody,tr,td{display:block;width:100%}
+ .mat,.obj,.cri,.jal{width:100%}
+ .bar{position:static}
+ thead{display:none}
+ tr{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+ td{border:0;border-bottom:1px solid #d5dbe0}
+ td:last-child{border-bottom:0}
+ td.obj::before,td.cri::before{display:block;font-size:11.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+ td.obj::before{content:"Objectif du cycle"}
+ td.cri::before{content:"Critère de réussite"}
+ td.c{display:inline-block;width:33.33%;text-align:center;border-bottom:0}
+ td.c::before{display:block;font-size:11.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+ td.c:nth-of-type(4)::before{content:"S1"}td.c:nth-of-type(5)::before{content:"S2"}td.c:nth-of-type(6)::before{content:"S3"}
+ td.c .box{width:32px;height:32px;line-height:28px}
+ td.jal{border-top:1px solid #d5dbe0}
+ td.jal .opt{font-size:14px;min-height:36px}
+ td.jal .box{width:24px;height:24px;line-height:20px}
+ .mat .tools{font-size:13px;gap:14px}.mat .tools button{min-height:36px;font-size:13px}
+ tr.off{opacity:.85}tr.off td:not(.mat){display:none}
+ .foot{grid-template-columns:1fr}
+ .leg{flex-direction:column}
+}
 @media print{
  @page{size:A4 landscape;margin:6mm}
  body{background:#fff}
