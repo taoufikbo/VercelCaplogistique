@@ -14,6 +14,20 @@ body{margin:0;background:var(--bg);color:#222;font-family:'Nunito Sans','Segoe U
 .bar button.sec{background:transparent;color:#fff;border:1px solid #9fb6c3}
 .bar .cnt{font-size:14px;padding:6px 12px;border-radius:20px;background:#2c5670}
 .bar .cnt.warn{background:var(--orange)}
+.lib{max-width:1100px;margin:14px auto 0;padding:14px 20px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.lib[hidden],.msg[hidden]{display:none}
+.libh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--ink)}
+.libh span{font-size:13px;color:#44515C}
+.lib button{font:inherit;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid #9fb6c3;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:36px}
+.libh button{margin-left:auto}
+.lib ul{list-style:none;margin:10px 0;padding:0}
+.lib li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #d5dbe0}
+.lib li .t{flex:1;min-width:200px}
+.lib li .t small{display:block;color:#44515C;font-size:12px}
+.lib li.cur .t b::after{content:' · ouverte';color:var(--orange);font-weight:400;font-size:13px}
+.lib li button.del{background:none;border:0;color:var(--orange);text-decoration:underline;font-weight:400}
+.libn{font-size:13px;color:#44515C;margin:6px 0 0}
+.msg{max-width:1100px;margin:12px auto 0;padding:10px 20px;background:#e3f1ea;border-left:5px solid #36876B;border-radius:6px;font-size:14px}
 .help{max-width:1100px;margin:14px auto 0;padding:0 20px;font-size:14px;color:#44515C;line-height:1.45}
 .help b{color:var(--ink)}
 .wrap{padding:16px 20px 40px;overflow-x:auto}
@@ -90,7 +104,8 @@ tr.off .pause{display:block}
 @media print{
  @page{size:A4 landscape;margin:6mm}
  body{background:#fff}
- .bar,.help,.mat .tools{display:none!important}
+ .bar,.help,.lib,.msg,.mat .tools{display:none!important}
+ input::placeholder{color:transparent}
  .wrap{padding:0;overflow:visible}
  .sheet{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
  tr{break-inside:avoid}
@@ -106,12 +121,23 @@ tr.off .pause{display:block}
 <div class="bar">
   <a href="./" style="color:#fff;font-weight:700;text-decoration:none">← Espace parents</a>
   <h1>Fiche de cycle</h1>
-  <button id="add">+ Ajouter une matière</button>
-  <button class="sec" id="reset">Réinitialiser</button>
+  <button id="libBtn">📂 Mes fiches</button>
+  <button id="next">Nouveau cycle →</button>
+  <button class="sec" id="exp">💾 Enregistrer en fichier</button>
+  <button class="sec" id="imp">Ouvrir un fichier</button>
+  <button class="sec" id="add">+ Matière</button>
   <span class="cnt" id="cnt"></span>
+  <input type="file" id="impf" accept=".json,application/json" hidden>
 </div>
+<div class="lib" id="lib" hidden>
+  <div class="libh"><strong>Mes fiches</strong> <span>(enregistrées dans ce navigateur)</span>
+    <button id="newF">+ Nouvelle fiche vide</button></div>
+  <ul id="libL"></ul>
+  <p class="libn">Pour transmettre une fiche à un collègue ou à la famille : <b>💾 Enregistrer en fichier</b>, puis envoyez le fichier par mail. Le destinataire l’ouvre avec <b>Ouvrir un fichier</b>.</p>
+</div>
+<div class="msg" id="msg" hidden></div>
 <div class="help">
-  <b>Mode d’emploi.</b> En début de cycle, chaque enseignant écrit <b>un objectif</b> et <b>un critère de réussite</b> pour sa matière (ou ils sont saisis ensemble à la réunion). Décochez « actif ce cycle » pour mettre une matière en pause (pas plus de 2 matières actives, l’outil iPad et le pilotage ne comptent pas). Imprimez en <b>A4 paysage</b> (Ctrl/Cmd + P), glissez la fiche sous pochette plastique et cochez au feutre effaçable pendant le cycle. Les matières en pause ne s’impriment pas. Si l’impression est bloquée dans l’aperçu, ouvrez le fichier .html dans votre navigateur.
+  <b>Mode d’emploi.</b> En début de cycle, chaque enseignant écrit <b>un objectif</b> et <b>un critère de réussite</b> pour sa matière (ou ils sont saisis ensemble à la réunion). Décochez « actif ce cycle » pour mettre une matière en pause (pas plus de 2 matières actives, l’outil iPad et le pilotage ne comptent pas). Imprimez en <b>A4 paysage</b> (Ctrl/Cmd + P), glissez la fiche sous pochette plastique et cochez au feutre effaçable pendant le cycle. Les matières en pause ne s’impriment pas. Si l’impression est bloquée dans l’aperçu, ouvrez le fichier .html dans votre navigateur.<br><b>Sauvegarde.</b> Chaque fiche s’enregistre toute seule dans ce navigateur (<b>📂 Mes fiches</b>). En fin de cycle, <b>Nouveau cycle →</b> prépare la fiche suivante sans effacer l’ancienne. Pour la transmettre ou la garder en lieu sûr : <b>💾 Enregistrer en fichier</b>.
 </div>
 <div class="wrap">
 <div class="sheet" id="sheet">
@@ -147,9 +173,10 @@ tr.off .pause{display:block}
 </div>
 <script>
 (function(){
-var KEY='fiche-cycle-parents-v1';
+var KEY1='fiche-cycle-parents-v1';   // ancienne fiche unique : lue une fois, jamais effacée
+var KEY='fiche-cycle-fiches-v2';     // {cur:id, fiches:{id:fiche}}
 var DEF=[
- {nm:'Pilotage',wh:'Référent · point hebdo, micro-bilan',t:'trans'},
+ {nm:'Pilotage',wh:'Référent · point hebdo, micro-bilan',t:'trans',goal:'Un point de 5 lignes à la famille chaque semaine ; un micro-bilan de 5 min en fin de cycle.',crit:'Le micro-bilan a lieu à la date prévue.'},
  {nm:'Outil iPad',wh:'Transversal',t:'trans'},
  {nm:'Enseignement pro',wh:'',t:''},
  {nm:'Français',wh:'',t:''},
@@ -158,16 +185,60 @@ var DEF=[
  {nm:'PSE · EPS',wh:'',t:''}
 ];
 function fresh(){
-  var rows=DEF.map(function(r,i){return {nm:r.nm,wh:r.wh,t:r.t,goal:'',crit:'',on:(r.t==='trans'||i<4),m:{}};});
-  var d=new Date();var add=(8-d.getDay())%7||7;d.setDate(d.getDate()+add);
-  return {rows:rows,eleve:'',num:'1',d1:iso(d),d2:iso(addDays(d,18)),ref:'',mbd:'',mb1:'',mb2:'',m:{}};
+  var rows=DEF.map(function(r,i){return {nm:r.nm,wh:r.wh,t:r.t,goal:r.goal||'',crit:r.crit||'',on:(r.t==='trans'||i<4),m:{}};});
+  var d=nextMonday(new Date());
+  return {id:uid(),rows:rows,eleve:'',num:'1',d1:iso(d),d2:iso(addDays(d,18)),ref:'',mbd:'',mb1:'',mb2:'',m:{}};
 }
+function uid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function nextMonday(d){var x=new Date(d);var add=(8-x.getDay())%7||7;x.setDate(x.getDate()+add);return x}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
 function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(j<10?'0':'')+j}
-var S;
-try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
-if(!S||!S.rows)S=fresh();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function parseIso(s){var p=String(s||'').split('-');return p.length===3?new Date(+p[0],p[1]-1,+p[2]):null}
+function fr(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]:'?'}
+function valid(f){return f&&typeof f==='object'&&Array.isArray(f.rows)}
+var ST,S;
+try{ST=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){ST=null}
+if(!ST||!ST.fiches){
+  ST={cur:null,fiches:{}};
+  var old=null;try{old=JSON.parse(localStorage.getItem(KEY1)||'null')}catch(e){}
+  if(valid(old)){old.id=uid();old.upd=Date.now();ST.fiches[old.id]=old;ST.cur=old.id}
+}
+S=ST.fiches[ST.cur];
+if(!valid(S)){var ids=Object.keys(ST.fiches);S=ids.length?ST.fiches[ids[0]]:fresh()}
+if(!S.id)S.id=uid();
+function save(){S.upd=Date.now();ST.fiches[S.id]=S;ST.cur=S.id;try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){flash('⚠️ Enregistrement impossible dans ce navigateur : utilisez « Enregistrer en fichier ».')}}
+function open(f){S=f;if(!S.id)S.id=uid();save();bind();render();renderLib()}
+var msgT;
+function flash(t){var m=document.getElementById('msg');m.textContent=t;m.hidden=false;clearTimeout(msgT);msgT=setTimeout(function(){m.hidden=true},6000)}
+function label(f){return (f.eleve||'Sans prénom')+' · cycle '+(f.num||'?')}
+function renderLib(){
+  var ul=document.getElementById('libL');
+  var list=Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).sort(function(a,b){return (b.upd||0)-(a.upd||0)});
+  ul.innerHTML=list.map(function(f){
+    return '<li'+(f.id===S.id?' class="cur"':'')+'><span class="t"><b>'+esc(label(f))+'</b><small>du '+fr(f.d1)+' au '+fr(f.d2)+(f.ref?' · référent '+esc(f.ref):'')+'</small></span>'+
+      (f.id===S.id?'':'<button data-open="'+f.id+'">Ouvrir</button>')+
+      '<button data-dup="'+f.id+'">Dupliquer</button><button class="del" data-rm="'+f.id+'">supprimer</button></li>';
+  }).join('');
+  document.getElementById('libBtn').textContent='📂 Mes fiches ('+list.length+')';
+}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function nextCycle(f){
+  var n=clone(f);n.id=uid();
+  n.num=String((parseInt(f.num,10)||0)+1);
+  var end=parseIso(f.d2)||new Date();var d=nextMonday(end);
+  n.d1=iso(d);n.d2=iso(addDays(d,18));
+  n.mbd='';n.mb1='';n.mb2='';n.m={};
+  n.rows.forEach(function(r){
+    var done=r.m&&r.m.ja;
+    if(done&&r.t!=='trans'){r.goal='';r.crit=''}  // atteint : niveau suivant, objectif à réécrire
+    r.m={};                                          // presque / pas encore : on garde l'objectif
+  });
+  return n;
+}
+function fileName(f){
+  var s=(f.eleve||'eleve').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase();
+  return 'fiche-cycle-'+s+'-c'+(f.num||'')+'-'+(f.d1||'')+'.json';
+}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 var tb=document.getElementById('rows');
 function render(){
@@ -215,7 +286,48 @@ document.getElementById('sheet').addEventListener('click',function(e){
   }
 });
 document.getElementById('add').onclick=function(){S.rows.push({nm:'Nouvelle matière',wh:'',t:'',goal:'',crit:'',on:false,m:{}});save();render()};
-document.getElementById('reset').onclick=function(){if(confirm('Tout effacer et repartir d’une fiche vide ?')){S=fresh();save();bind();render()}};
+var lib=document.getElementById('lib');
+document.getElementById('libBtn').onclick=function(){lib.hidden=!lib.hidden;renderLib()};
+document.getElementById('newF').onclick=function(){var f=fresh();f.eleve=S.eleve||'';f.ref=S.ref||'';open(f);flash('Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».')};
+lib.addEventListener('click',function(e){
+  var t=e.target,id;
+  if((id=t.getAttribute('data-open'))){open(ST.fiches[id]);flash('Fiche ouverte : '+label(S)+'.');return}
+  if((id=t.getAttribute('data-dup'))){var c=clone(ST.fiches[id]);c.id=uid();open(c);flash('Copie créée et ouverte : '+label(c)+'.');return}
+  if((id=t.getAttribute('data-rm'))){
+    var f=ST.fiches[id];
+    if(!confirm('Supprimer la fiche « '+label(f)+' » de ce navigateur ? (Un fichier enregistré n’est pas touché.)'))return;
+    delete ST.fiches[id];
+    if(id===S.id){var ids=Object.keys(ST.fiches);S=ids.length?ST.fiches[ids[0]]:fresh();bind();render()}
+    save();renderLib();
+  }
+});
+document.getElementById('next').onclick=function(){
+  if(!confirm('Créer le cycle '+((parseInt(S.num,10)||0)+1)+' à partir de celui-ci ?\n\n• Jalon atteint : objectif à réécrire (niveau suivant).\n• Presque ou pas encore : l’objectif est repris.\n• Les cases sont vidées. Le cycle actuel reste dans « Mes fiches ».'))return;
+  var prev=label(S);open(nextCycle(S));
+  flash('Cycle '+S.num+' créé (du '+fr(S.d1)+' au '+fr(S.d2)+'). « '+prev+' » reste dans Mes fiches.');
+};
+document.getElementById('exp').onclick=function(){
+  var data=JSON.stringify({type:'fiche-de-cycle',v:2,fiche:S},null,1);
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=fileName(S);document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+  flash('Fichier « '+a.download+' » enregistré (dossier Téléchargements). Vous pouvez l’envoyer par mail.');
+};
+var impf=document.getElementById('impf');
+document.getElementById('imp').onclick=function(){impf.value='';impf.click()};
+impf.onchange=function(){
+  var file=impf.files&&impf.files[0];if(!file)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var o=null;try{o=JSON.parse(rd.result)}catch(e){}
+    var f=o&&(o.fiche||o);
+    if(!valid(f)){alert('Ce fichier n’est pas une fiche de cycle.');return}
+    if(f.id&&ST.fiches[f.id]&&!confirm('Cette fiche existe déjà dans ce navigateur. Remplacer par la version du fichier ?\n(Annuler = l’ajouter comme copie.)'))f.id=uid();
+    open(f);flash('Fiche ouverte depuis le fichier : '+label(f)+'.');
+  };
+  rd.readAsText(file);
+};
 function bind(){
   var map={eleve:'eleve',num:'num',d1:'d1',d2:'d2',ref:'ref',mbd:'mbd',mb1:'mb1',mb2:'mb2'};
   Object.keys(map).forEach(function(id){
@@ -225,7 +337,7 @@ function bind(){
   ['f1','f2','f3'].forEach(function(k){var b=document.querySelector('.foot .box[data-k="'+k+'"]');b.classList.toggle('on',!!S.m[k])});
   
 }
-bind();render();
+save();bind();render();renderLib();
 })();
 </script>
 </body>

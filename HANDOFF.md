@@ -62,6 +62,7 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
 ## Depuis le 13 octobre (relevé dans git log, non retesté)
 - 14/10 : calendrier réel (semaine sur l'accueil, vue mensuelle, jours d'étude) et alternance des formats dans les séances.
 - 02/12 : espace parents avec une section Accompagnement et la fiche de cycle ; la fiche de cycle s'affiche en cartes sur téléphone. Le dossier `accompagnement/` est apparu à la racine.
+- 16/12 : fiche de cycle multi-fiches (clé localStorage `fiche-cycle-fiches-v2`, reprise automatique de l'ancienne clé `fiche-cycle-parents-v1`, laissée intacte), « Mes fiches » (ouvrir, dupliquer, supprimer), « Nouveau cycle → » (jalon atteint : objectif vidé ; presque/pas encore : objectif repris), export/import en fichier .json. Prochaine étape envisagée : espace de suivi en ligne pour l'équipe enseignante.
 - Les notes « Pas de Node ni de Playwright » et « Rien n'a été testé sur un vrai téléphone » ci-dessous datent du 13/10 : à revérifier.
 
 ## Limites connues, non testées
