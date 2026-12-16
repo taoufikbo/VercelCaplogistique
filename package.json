@@ -1,6 +1,13 @@
 {
   "name": "moncaplogistique",
   "private": true,
-  "scripts": { "test": "playwright test" },
-  "devDependencies": { "@playwright/test": "1.49.1" }
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  },
+  "dependencies": {
+    "redis": "4.7.1"
+  }
 }

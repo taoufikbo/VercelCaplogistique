@@ -1,15 +1,35 @@
 // Stockage clé → valeur JSON.
-// En ligne (Vercel) : Redis Upstash par son API REST (variables KV_REST_API_URL / KV_REST_API_TOKEN,
-// posées par l'intégration Upstash de Vercel). En local : un fichier .data/suivi.json, exclu de git et du déploiement.
+// En ligne (Vercel), au choix selon les variables posées par l'intégration :
+//  - REDIS_URL : Redis (Redis Cloud, connexion classique) ;
+//  - KV_REST_API_URL / KV_REST_API_TOKEN ou UPSTASH_REDIS_REST_* : Upstash (API REST).
+// En local, sans ces variables : un fichier .data/suivi.json, exclu de git et du déploiement.
 const fs = require('fs');
 const path = require('path');
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const REDIS = !!(URL_ && TOKEN);
+const TCP_URL = process.env.REDIS_URL || process.env.KV_URL;
+const REST = !!(URL_ && TOKEN);
+const REDIS = REST || !!TCP_URL;
 const PREFIX = 'suivi:';
 
+// Connexion classique : un seul client, réutilisé tant que la fonction reste chaude.
+let tcp = null;
+async function tcpClient() {
+  if (tcp && tcp.isReady) return tcp;
+  if (!tcp) {
+    const { createClient } = require('redis');
+    tcp = createClient({ url: TCP_URL, socket: { connectTimeout: 5000, reconnectStrategy: (n) => (n > 3 ? new Error('stockage indisponible') : 200) } });
+    tcp.on('error', () => {}); // les erreurs remontent par les commandes
+  }
+  if (!tcp.isOpen) await tcp.connect();
+  return tcp;
+}
 async function redis(cmd) {
+  if (!REST) {
+    try { return await (await tcpClient()).sendCommand(cmd.map(String)); }
+    catch (e) { try { tcp && tcp.disconnect(); } catch (_) {} tcp = null; throw new Error('stockage indisponible'); }
+  }
   const r = await fetch(URL_, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
@@ -29,7 +49,7 @@ function ready() { if (!REDIS && process.env.VERCEL) throw Object.assign(new Err
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 module.exports = {
-  mode: REDIS ? 'redis' : 'fichier',
+  mode: REST ? 'redis (REST)' : TCP_URL ? 'redis (REDIS_URL)' : 'fichier',
   async get(key) {
     ready();
     if (REDIS) { const v = await redis(['GET', PREFIX + key]); return v ? JSON.parse(v) : null; }

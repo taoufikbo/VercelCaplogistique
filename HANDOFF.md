@@ -69,16 +69,17 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
 - api/suivi.js : une fonction Vercel. Un espace par élève = lien secret (?e=…) + un code par rôle
   (référent, enseignant, famille) envoyé dans l'en-tête X-Suivi-Code, jamais dans l'adresse.
   Fiches modifiées champ par champ, sous verrou ; blocage 15 min après 20 codes faux.
-- api/_store.js : Redis Upstash si KV_REST_API_URL / KV_REST_API_TOKEN existent, sinon fichier .data/ (local).
+- api/_store.js : Redis par REDIS_URL (base « Redis » du Marketplace Vercel, dépendance npm redis@4.7.1),
+  ou Upstash par KV_REST_API_URL / KV_REST_API_TOKEN, sinon fichier .data/ (local).
   Sur Vercel sans Redis, l'API répond « Stockage non configuré » plutôt que de perdre des données.
 - Création d'un espace (/suivi/) : demande la clé SUIVI_ADMIN_KEY ; sur Vercel sans clé, création désactivée.
 - vercel.json : fonctions à Paris (cdg1), noindex et no-referrer sur /suivi, /accompagnement et /api.
 - Tester en local : `node dev/server.js` (port 8766). Tests de l'API : `node dev/test-suivi.js`
-  (variables BASE et ADMIN). Faux Upstash pour tester le mode Redis : `node dev/mock-upstash.js`.
+  (variables BASE et ADMIN). Faux Redis (REST sur 8799, RESP sur 8798) : `node dev/mock-upstash.js`.
 - Données : prénom, objectifs, critères, cases, point de la semaine. Rien de médical.
 
 ### Mise en production (à faire par le propriétaire)
-1. Dans le projet Vercel du site : Storage → Upstash for Redis → base en Europe, reliée à Production et Preview.
+1. Fait le 16/12 : base Redis du Marketplace reliée au projet (variable REDIS_URL, Production et Preview).
 2. Variable d'environnement SUIVI_ADMIN_KEY (Production et Preview), saisie par le propriétaire.
 3. Pousser la branche prototype-suivi → déploiement de preview ; y lancer dev/test-suivi.js puis essayer à l'écran.
 4. Fusion dans main seulement après accord explicite du propriétaire.
