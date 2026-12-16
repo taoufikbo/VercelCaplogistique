@@ -65,6 +65,24 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
 - 16/12 : fiche de cycle multi-fiches (clé localStorage `fiche-cycle-fiches-v2`, reprise automatique de l'ancienne clé `fiche-cycle-parents-v1`, laissée intacte), « Mes fiches » (ouvrir, dupliquer, supprimer), « Nouveau cycle → » (jalon atteint : objectif vidé ; presque/pas encore : objectif repris), export/import en fichier .json. Prochaine étape envisagée : espace de suivi en ligne pour l'équipe enseignante.
 - Les notes « Pas de Node ni de Playwright » et « Rien n'a été testé sur un vrai téléphone » ci-dessous datent du 13/10 : à revérifier.
 
+## Espace de suivi en ligne (branche prototype-suivi, pas encore en production)
+- api/suivi.js : une fonction Vercel. Un espace par élève = lien secret (?e=…) + un code par rôle
+  (référent, enseignant, famille) envoyé dans l'en-tête X-Suivi-Code, jamais dans l'adresse.
+  Fiches modifiées champ par champ, sous verrou ; blocage 15 min après 20 codes faux.
+- api/_store.js : Redis Upstash si KV_REST_API_URL / KV_REST_API_TOKEN existent, sinon fichier .data/ (local).
+  Sur Vercel sans Redis, l'API répond « Stockage non configuré » plutôt que de perdre des données.
+- Création d'un espace (/suivi/) : demande la clé SUIVI_ADMIN_KEY ; sur Vercel sans clé, création désactivée.
+- vercel.json : fonctions à Paris (cdg1), noindex et no-referrer sur /suivi, /accompagnement et /api.
+- Tester en local : `node dev/server.js` (port 8766). Tests de l'API : `node dev/test-suivi.js`
+  (variables BASE et ADMIN). Faux Upstash pour tester le mode Redis : `node dev/mock-upstash.js`.
+- Données : prénom, objectifs, critères, cases, point de la semaine. Rien de médical.
+
+### Mise en production (à faire par le propriétaire)
+1. Dans le projet Vercel du site : Storage → Upstash for Redis → base en Europe, reliée à Production et Preview.
+2. Variable d'environnement SUIVI_ADMIN_KEY (Production et Preview), saisie par le propriétaire.
+3. Pousser la branche prototype-suivi → déploiement de preview ; y lancer dev/test-suivi.js puis essayer à l'écran.
+4. Fusion dans main seulement après accord explicite du propriétaire.
+
 ## Limites connues, non testées
 - Rien n'a été testé sur un vrai téléphone (clavier mobile, pincement, survol souris).
 - Les textes (fiches, glossaire, schémas, objectifs) ont été rédigés avec l'aide d'une IA et n'ont pas été

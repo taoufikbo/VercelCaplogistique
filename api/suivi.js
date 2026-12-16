@@ -19,13 +19,19 @@ class Err extends Error { constructor(code, msg) { super(msg); this.code = code;
 function summary(f) { return { id: f.id, eleve: f.eleve, num: f.num, d1: f.d1, d2: f.d2, ref: f.ref, upd: f.upd }; }
 function validFiche(f) { return f && typeof f === 'object' && Array.isArray(f.rows) && JSON.stringify(f).length < 200000; }
 
+const MAX_FAILS = 20, FAIL_WINDOW = 15 * 60; // 20 codes faux par espace en 15 min, puis blocage
+function sameSecret(a, b) {
+  const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 async function auth(id, code) {
   if (!id || !/^[a-z0-9]{16}$/.test(id)) throw new Err(404, 'Espace introuvable.');
+  if ((await store.peek('fail:' + id)) >= MAX_FAILS) throw new Err(429, 'Trop d’essais. Réessayez dans un quart d’heure.');
   const esp = await store.get('esp:' + id);
   if (!esp) throw new Err(404, 'Espace introuvable.');
   const h = hash(code);
-  const role = Object.keys(esp.codes).find((r) => esp.codes[r] === h);
-  if (!role) throw new Err(401, 'Code incorrect.');
+  const role = Object.keys(esp.codes).find((r) => sameSecret(esp.codes[r], h));
+  if (!role) { await store.count('fail:' + id, FAIL_WINDOW); throw new Err(401, 'Code incorrect.'); }
   return { esp, role };
 }
 
@@ -56,10 +62,15 @@ function nextCycle(f) {
   return n;
 }
 
-async function handle(a, q, body) {
+async function handle(a, q, body, code) {
   if (a === 'create') {
-    // Prototype : création libre. En ligne : protéger par une clé d'administration (variable d'environnement).
-    if (process.env.SUIVI_ADMIN_KEY && body.admin !== process.env.SUIVI_ADMIN_KEY) throw new Err(403, 'Clé d’administration requise.');
+    // En ligne, la création demande la clé d'administration (variable SUIVI_ADMIN_KEY). En local, elle est libre.
+    const key = process.env.SUIVI_ADMIN_KEY;
+    if (process.env.VERCEL && !key) throw new Err(503, 'Création désactivée : clé d’administration non configurée.');
+    if (key) {
+      if ((await store.peek('fail:admin')) >= MAX_FAILS) throw new Err(429, 'Trop d’essais. Réessayez dans un quart d’heure.');
+      if (!sameSecret(hash(body.admin), hash(key))) { await store.count('fail:admin', FAIL_WINDOW); throw new Err(403, 'Clé d’administration incorrecte.'); }
+    }
     const prenom = String(body.prenom || '').trim().slice(0, 40);
     if (!prenom) throw new Err(400, 'Prénom requis.');
     const id = newId();
@@ -69,7 +80,7 @@ async function handle(a, q, body) {
   }
 
   const id = q.id || body.id;
-  const { esp, role } = await auth(id, q.code || body.code);
+  const { esp, role } = await auth(id, code);
   const canEdit = role === 'ref' || role === 'ens';
 
   if (a === 'login') return { role, roleLabel: ROLES[role], prenom: esp.prenom };
@@ -102,31 +113,35 @@ async function handle(a, q, body) {
     if (!f.eleve) f.eleve = esp.prenom;
     f.upd = Date.now(); f.by = ROLES[role];
     await store.set('fiche:' + id + ':' + f.id, f);
-    esp.fiches.push(f.id); await store.set('esp:' + id, esp);
+    await store.withLock('esp:' + id, async () => {
+      const e = await store.get('esp:' + id); e.fiches.push(f.id); await store.set('esp:' + id, e);
+    });
     return { fiche: f };
   }
 
   if (a === 'patch') {
     const key = 'fiche:' + id + ':' + body.fid;
-    const f = await store.get(key);
-    if (!f) throw new Err(404, 'Fiche introuvable.');
     const ops = Array.isArray(body.ops) ? body.ops.slice(0, 200) : [];
-    for (const op of ops) {
-      if (!canEdit && !FAM_PATHS.test(op.p)) throw new Err(403, 'La famille ne peut modifier que le point de la semaine.');
-      if (op.p === 'id' || op.p === 'upd') continue;
-      applyOp(f, op.p, op.v);
-    }
-    if (!validFiche(f)) throw new Err(400, 'Fiche invalide après modification.');
-    f.upd = Date.now(); f.by = ROLES[role];
-    await store.set(key, f);
-    return { upd: f.upd };
+    for (const op of ops) if (!canEdit && !FAM_PATHS.test(op.p)) throw new Err(403, 'La famille ne peut modifier que le point de la semaine.');
+    return store.withLock(key, async () => {
+      const f = await store.get(key);
+      if (!f) throw new Err(404, 'Fiche introuvable.');
+      for (const op of ops) { if (op.p === 'id' || op.p === 'upd') continue; applyOp(f, op.p, op.v); }
+      if (!validFiche(f)) throw new Err(400, 'Fiche invalide après modification.');
+      f.upd = Date.now(); f.by = ROLES[role];
+      await store.set(key, f);
+      return { upd: f.upd };
+    });
   }
 
   if (a === 'del') {
     if (role !== 'ref') throw new Err(403, 'Seul le référent supprime une fiche.');
-    esp.fiches = esp.fiches.filter((x) => x !== body.fid);
+    await store.withLock('esp:' + id, async () => {
+      const e = await store.get('esp:' + id);
+      e.fiches = e.fiches.filter((x) => x !== body.fid);
+      await store.set('esp:' + id, e);
+    });
     await store.del('fiche:' + id + ':' + body.fid);
-    await store.set('esp:' + id, esp);
     return { ok: true };
   }
 
@@ -139,7 +154,9 @@ module.exports = async function (req, res) {
     const q = req.query || {};
     let body = req.body || {};
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-    const out = await handle(q.a, q, body);
+    // Le code circule dans un en-tête, jamais dans l'adresse (qui finit dans les journaux).
+    const code = (req.headers && (req.headers['x-suivi-code'] || req.headers['X-Suivi-Code'])) || body.code;
+    const out = await handle(q.a, q, body, code);
     res.status(200).json(out);
   } catch (e) {
     res.status(e.code || 500).json({ error: e.code ? e.message : 'Erreur du serveur.' });
