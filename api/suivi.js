@@ -9,14 +9,15 @@ function rnd(n, alpha) { const b = crypto.randomBytes(n); let s = ''; for (let i
 const newId = () => rnd(16, 'abcdefghijkmnpqrstuvwxyz23456789');
 const newCode = () => rnd(6, ALPHA);
 const hash = (s) => crypto.createHash('sha256').update(String(s || '').trim().toUpperCase()).digest('hex');
-const ROLES = { ref: 'référent', ens: 'enseignant', fam: 'famille' };
+// Un seul code partagé (famille et enseignants) = rôle ref. Les rôles ens/fam restent lus pour les espaces déjà créés.
+const ROLES = { ref: 'équipe', ens: 'enseignant', fam: 'famille' };
 const FAM_PATHS = /^(pt|m\.f[123])$/;      // ce que la famille peut modifier
 const SAFE_SEG = /^[A-Za-z0-9]{1,20}$/;
 const BAD_SEG = new Set(['__proto__', 'constructor', 'prototype']);
 
 class Err extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
-function summary(f) { return { id: f.id, eleve: f.eleve, num: f.num, d1: f.d1, d2: f.d2, ref: f.ref, upd: f.upd }; }
+function summary(f) { return { id: f.id, eleve: f.eleve, num: f.num, d1: f.d1, d2: f.d2, ref: f.ref, upd: f.upd, ex: !!f.ex }; }
 function validFiche(f) { return f && typeof f === 'object' && Array.isArray(f.rows) && JSON.stringify(f).length < 200000; }
 
 const MAX_FAILS = 20, FAIL_WINDOW = 15 * 60; // 20 codes faux par espace en 15 min, puis blocage
@@ -74,9 +75,9 @@ async function handle(a, q, body, code) {
     const prenom = String(body.prenom || '').trim().slice(0, 40);
     if (!prenom) throw new Err(400, 'Prénom requis.');
     const id = newId();
-    const codes = { ref: newCode(), ens: newCode(), fam: newCode() };
-    await store.set('esp:' + id, { id, prenom, created: Date.now(), codes: { ref: hash(codes.ref), ens: hash(codes.ens), fam: hash(codes.fam) }, fiches: [] });
-    return { id, prenom, codes };
+    const code = newCode();
+    await store.set('esp:' + id, { id, prenom, created: Date.now(), codes: { ref: hash(code) }, fiches: [] });
+    return { id, prenom, code };
   }
 
   const id = q.id || body.id;
@@ -105,6 +106,7 @@ async function handle(a, q, body, code) {
       const src = await store.get('fiche:' + id + ':' + body.from);
       if (!src) throw new Err(404, 'Fiche d’origine introuvable.');
       f = body.mode === 'next' ? nextCycle(src) : JSON.parse(JSON.stringify(src));
+      if (src.ex) { delete f.ex; f.eleve = esp.prenom; if (body.mode === 'dup') f.num = '1'; } // copier l'exemple donne une vraie fiche
     } else {
       f = body.fiche; // fiche vide préparée par la page, ou fichier importé
       if (!validFiche(f)) throw new Err(400, 'Fiche invalide.');
@@ -135,7 +137,7 @@ async function handle(a, q, body, code) {
   }
 
   if (a === 'del') {
-    if (role !== 'ref') throw new Err(403, 'Seul le référent supprime une fiche.');
+    if (role !== 'ref') throw new Err(403, 'Suppression réservée au code de l’équipe.');
     await store.withLock('esp:' + id, async () => {
       const e = await store.get('esp:' + id);
       e.fiches = e.fiches.filter((x) => x !== body.fid);

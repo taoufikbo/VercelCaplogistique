@@ -32,7 +32,7 @@ td.code{font-family:Consolas,monospace;font-size:22px;letter-spacing:3px;font-we
 <header><a href="/accompagnement/">← Espace parents</a></header>
 <main>
 <h1>Espace de suivi en ligne</h1>
-<p>Un espace partagé par élève : l’équipe remplit les fiches de cycle, chacun retrouve l’historique des cycles, la famille suit le point de la semaine. Pas de compte à créer : <b>un lien et un code</b>.</p>
+<p>Un espace pour l’élève, partagé par la famille et les enseignants : les fiches de cycle et leur historique au même endroit. Pas de compte à créer : <b>un lien et un code</b>, les mêmes pour tout le monde.</p>
 
 <div class="card" id="form">
   <form id="f">
@@ -50,13 +50,9 @@ td.code{font-family:Consolas,monospace;font-size:22px;letter-spacing:3px;font-we
   <p><b>Le lien</b> (le même pour tout le monde) :</p>
   <p class="link" id="lnk"></p>
   <p class="noprint"><button class="sec" id="copy">Copier le lien</button> <button class="sec" id="go">Ouvrir l’espace</button> <button class="sec" onclick="print()">Imprimer cette page</button></p>
-  <p><b>Les codes</b>, un par rôle :</p>
-  <table>
-    <tr><td class="code" id="c-ref"></td><td><b>Référent</b> du parcours : crée les cycles, remplit tout, peut supprimer une fiche.</td></tr>
-    <tr><td class="code" id="c-ens"></td><td><b>Enseignants</b> : remplissent leur ligne, cochent les semaines et les jalons.</td></tr>
-    <tr><td class="code" id="c-fam"></td><td><b>Famille</b> : lit la fiche, coche et écrit le point de la semaine.</td></tr>
-  </table>
-  <p class="warn">Notez ces codes maintenant : ils ne seront plus affichés. Donnez à chacun <b>le lien et son code seulement</b>.</p>
+  <p><b>Le code</b> (le même pour la famille et les enseignants) :</p>
+  <table><tr><td class="code" id="c-ref"></td><td>Il permet de tout remplir. Une fiche d’exemple, inventée, est déjà rangée dans « Mes fiches ».</td></tr></table>
+  <p class="warn">Notez ce code maintenant : il ne sera plus affiché. Envoyez le lien et le code aux enseignants.</p>
 </div>
 </main>
 <script>
@@ -69,7 +65,7 @@ document.getElementById('f').onsubmit=function(e){
     var url=location.origin+'/accompagnement/fiche-de-cycle.html?e='+j.id;
     document.getElementById('pn').textContent=j.prenom;
     document.getElementById('lnk').textContent=url;
-    ['ref','ens','fam'].forEach(function(k){document.getElementById('c-'+k).textContent=j.codes[k]});
+    document.getElementById('c-ref').textContent=j.code;
     document.getElementById('form').hidden=true;document.getElementById('done').hidden=false;
     document.getElementById('copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(url);this.textContent='Lien copié ✓'};
     document.getElementById('go').onclick=function(){open(url,'_blank')};

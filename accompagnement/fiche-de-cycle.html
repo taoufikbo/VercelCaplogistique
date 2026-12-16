@@ -44,6 +44,10 @@ body.ro .sheet input,body.ro .sheet textarea:not(#pt){pointer-events:none}
 body.ro .sheet .box:not([data-k^="f"]){pointer-events:none;opacity:.8}
 body.ro .mat .tools,body.ro #next,body.ro #add,body.ro #imp,body.ro #newF,body.ro [data-dup]{display:none!important}
 body.noDel .del{display:none!important}
+.exb{max-width:1100px;margin:12px auto 0;padding:10px 20px;background:#FFF4D6;border-left:5px solid #C99A1E;border-radius:6px;font-size:14px}
+.exb[hidden]{display:none}
+.lib li.ex .t b{color:#8a6a12}
+@media print{.exb{display:none!important}}
 .help{max-width:1100px;margin:14px auto 0;padding:0 20px;font-size:14px;color:#44515C;line-height:1.45}
 .help b{color:var(--ink)}
 .wrap{padding:16px 20px 40px;overflow-x:auto}
@@ -147,14 +151,16 @@ tr.off .pause{display:block}
 </div>
 <div class="lib" id="lib" hidden>
   <div class="libh"><strong>Mes fiches</strong> <span>(enregistrées dans ce navigateur)</span>
+    <button id="exF">Voir l’exemple rempli</button>
     <button id="newF">+ Nouvelle fiche vide</button></div>
   <ul id="libL"></ul>
   <p class="libn">Pour transmettre une fiche à un collègue ou à la famille : <b>💾 Enregistrer en fichier</b>, puis envoyez le fichier par mail. Le destinataire l’ouvre avec <b>Ouvrir un fichier</b>.</p>
 </div>
 <div class="msg" id="msg" hidden></div>
+<div class="exb" id="exb" hidden><b>Fiche d’exemple, inventée.</b> Elle montre comment remplir : une phrase d’objectif, un critère qu’on peut voir, les semaines cochées, un jalon. Pour l’élève, ouvrez sa fiche dans <b>📂 Mes fiches</b>, ou <b>Dupliquer</b> cet exemple puis remplacez le contenu.</div>
 <div class="esp" id="esp" hidden><span id="espT"></span> <span class="sync" id="sync"></span> <button id="logout">Changer de code</button></div>
 <div class="login" id="login" hidden><form id="loginF"><h2>Espace de suivi</h2>
-  <p>Saisissez le code qui vous a été remis (référent, enseignant ou famille).</p>
+  <p>Saisissez le code de l’espace (le même pour la famille et les enseignants).</p>
   <input id="codeI" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="CODE" required>
   <button>Entrer</button><p class="err" id="loginE"></p></form></div>
 <div class="help">
@@ -213,6 +219,24 @@ function fresh(){
   var d=nextMonday(new Date());
   return {id:uid(),rows:rows,eleve:'',num:'1',d1:iso(d),d2:iso(addDays(d,18)),ref:'',mbd:'',mb1:'',mb2:'',pt:'',m:{}};
 }
+function example(){ // fiche inventée, pour montrer comment remplir
+  var f=fresh();
+  var g={
+   'Pilotage':{m:{s1:1,s2:1,s3:1,ja:1}},
+   'Outil iPad':{goal:'Photographier le cours et le ranger dans le dossier de la matière.',crit:'Retrouve seul le cours du jour, devant l’enseignant.',m:{s1:1,s2:1,jp:1}},
+   'Attitude en classe':{goal:'Essayer seul cinq minutes avant de demander de l’aide.',crit:'Commence l’exercice sans relance, 3 fois sur 4.',m:{s1:1,jn:1}},
+   'Enseignement pro':{wh:'M. Exemple',goal:'Nommer les étapes de la réception d’une livraison.',crit:'Remet les 5 étapes dans l’ordre, sans aide.',on:true,m:{s1:1,s2:1,s3:1,ja:1}},
+   'Français':{on:false},
+   'Maths · Physique-chimie':{wh:'Mme Exemple',goal:'Reconnaître un tableau de proportionnalité.',crit:'Calcule le coefficient et place 3 points dans un repère.',on:true,m:{s1:1,s2:1,jp:1}}
+  };
+  f.rows.forEach(function(r){var x=g[r.nm];if(!x)return;['wh','goal','crit','on'].forEach(function(k){if(k in x)r[k]=x[k]});if(x.m){r.m={};Object.keys(x.m).forEach(function(k){r.m[k]=true})}});
+  f.ex=true;f.eleve='Exemple fictif';f.num='0';f.ref='Mme Exemple';f.m={f1:true,f2:true};
+  f.mbd=fr(f.d2);
+  f.mb1='Les cours sont rangés sur l’iPad. La réception est acquise : niveau suivant.';
+  f.mb2='Maths : le refaire sans la fiche. Français démarre. Attitude : on garde l’objectif.';
+  f.pt='S2 : cours rangés seul 3 fois sur 4. Difficulté : se lancer seul en maths. Prochaine étape : le refaire sans la fiche. À la maison : relire la fiche réception.';
+  return f;
+}
 function uid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function nextMonday(d){var x=new Date(d);var add=(8-x.getDay())%7||7;x.setDate(x.getDate()+add);return x}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
@@ -260,7 +284,7 @@ function poll(){ // reprend les modifications des autres, si l'on n'est pas en t
   var a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return;
   api('get',{fid:S.id}).then(function(j){if(j.fiche.upd!==S.upd){S=j.fiche;R.base=clone(S);bind();render();setSync('Mis à jour ('+(S.by||'autre')+') ✓')}}).catch(function(){});
 }
-function loadList(){return api('list').then(function(j){R.list=j.fiches;document.getElementById('espT').innerHTML='Espace de suivi de <b>'+esc(j.prenom)+'</b> · connecté : <b>'+({ref:'référent',ens:'enseignant',fam:'famille'})[j.role]+'</b>';return j})}
+function loadList(){return api('list').then(function(j){R.list=j.fiches;document.getElementById('espT').innerHTML='Espace de suivi de <b>'+esc(j.prenom)+'</b>'+(j.role==='ref'?'':' · connecté : <b>'+({ens:'enseignant',fam:'famille'})[j.role]+'</b>');return j})}
 function openRemote(fid){
   return api('get',{fid:fid}).then(function(j){S=j.fiche;R.base=clone(S);localStorage.setItem('suivi-cur-'+R.id,S.id);bind();render();renderLib();setSync('À jour ✓')});
 }
@@ -281,7 +305,7 @@ function startRemote(){
   }).then(function(){
     if(!R.list.length){
       if(R.role==='fam'){S=fresh();S.id='';bind();render();flash('Aucune fiche pour l’instant : l’équipe n’a pas encore commencé le premier cycle.');return}
-      var f=fresh();f.eleve='';return createRemote({fiche:f},'Première fiche créée dans l’espace.');
+      return api('new',{fiche:example()}).then(function(){var f=fresh();f.eleve='';return createRemote({fiche:f},'Espace prêt : la fiche de l’élève, et un exemple rempli dans « Mes fiches ».')});
     }
     var cur=localStorage.getItem('suivi-cur-'+R.id);
     var fid=R.list.some(function(x){return x.id===cur})?cur:R.list[0].id;
@@ -298,6 +322,7 @@ if(!ST||!ST.fiches){
   ST={cur:null,fiches:{}};
   var old=null;try{old=JSON.parse(localStorage.getItem(KEY1)||'null')}catch(e){}
   if(valid(old)){old.id=uid();old.upd=Date.now();ST.fiches[old.id]=old;ST.cur=old.id}
+  else{var ex0=example();ex0.id=uid();ex0.upd=Date.now()-1;ST.fiches[ex0.id]=ex0;var b0=fresh();ST.fiches[b0.id]=b0;ST.cur=b0.id}
 }
 S=ST.fiches[ST.cur];
 if(!valid(S)){var ids=Object.keys(ST.fiches);S=ids.length?ST.fiches[ids[0]]:fresh()}
@@ -306,12 +331,13 @@ function save(){if(R){if(S&&S.id)push();return}S.upd=Date.now();ST.fiches[S.id]=
 function open(f){S=f;if(!S.id)S.id=uid();save();bind();render();renderLib()}
 var msgT;
 function flash(t){var m=document.getElementById('msg');m.textContent=t;m.hidden=false;clearTimeout(msgT);msgT=setTimeout(function(){m.hidden=true},6000)}
-function label(f){return (f.eleve||'Sans prénom')+' · cycle '+(f.num||'?')}
+function label(f){return f.ex?'Exemple fictif · à copier':(f.eleve||'Sans prénom')+' · cycle '+(f.num||'?')}
+function showEx(){document.getElementById('exb').hidden=!(S&&S.ex)}
 function renderLib(){
   var ul=document.getElementById('libL');
   var list=R?R.list:Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).sort(function(a,b){return (b.upd||0)-(a.upd||0)});
   ul.innerHTML=list.map(function(f){
-    return '<li'+(f.id===S.id?' class="cur"':'')+'><span class="t"><b>'+esc(label(f))+'</b><small>du '+fr(f.d1)+' au '+fr(f.d2)+(f.ref?' · référent '+esc(f.ref):'')+'</small></span>'+
+    return '<li class="'+(f.id===S.id?'cur':'')+(f.ex?' ex':'')+'"><span class="t"><b>'+esc(label(f))+'</b><small>du '+fr(f.d1)+' au '+fr(f.d2)+(f.ref?' · référent '+esc(f.ref):'')+'</small></span>'+
       (f.id===S.id?'':'<button data-open="'+f.id+'">Ouvrir</button>')+
       '<button data-dup="'+f.id+'">Dupliquer</button><button class="del" data-rm="'+f.id+'">supprimer</button></li>';
   }).join('');
@@ -319,7 +345,7 @@ function renderLib(){
 }
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function nextCycle(f){
-  var n=clone(f);n.id=uid();
+  var n=clone(f);n.id=uid();if(n.ex){delete n.ex;n.eleve=''}
   n.num=String((parseInt(f.num,10)||0)+1);
   var end=parseIso(f.d2)||new Date();var d=nextMonday(end);
   n.d1=iso(d);n.d2=iso(addDays(d,18));
@@ -354,7 +380,7 @@ function render(){
      '<td class="jal"><div class="opt">'+box('ja')+' atteint</div><div class="opt">'+box('jp')+' presque</div><div class="opt">'+box('jn')+' pas encore</div></td>';
     tb.appendChild(tr);
   });
-  grow();count();
+  grow();count();showEx();
 }
 function grow(){[].forEach.call(document.querySelectorAll('textarea'),function(t){t.style.height='auto';t.style.height=Math.max(64,t.scrollHeight)+'px'})}
 function count(){
@@ -384,6 +410,14 @@ document.getElementById('sheet').addEventListener('click',function(e){
 document.getElementById('add').onclick=function(){S.rows.push({nm:'Nouvelle matière',wh:'',t:'',goal:'',crit:'',on:false,m:{}});save();render()};
 var lib=document.getElementById('lib');
 document.getElementById('libBtn').onclick=function(){lib.hidden=!lib.hidden;if(R&&!lib.hidden)loadList().then(renderLib);else renderLib()};
+document.getElementById('exF').onclick=function(){
+  if(R){var rx=R.list.filter(function(x){return x.ex})[0];
+    if(rx){openRemote(rx.id);return}
+    createRemote({fiche:example()},'Exemple rempli ajouté à « Mes fiches ».');return}
+  var lx=Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).filter(function(x){return x.ex})[0];
+  if(lx){open(lx);return}
+  var e=example();open(e);flash('Exemple rempli ajouté à « Mes fiches ».');
+};
 document.getElementById('newF').onclick=function(){
   if(R){var nf=fresh();nf.eleve=S.eleve||'';nf.ref=S.ref||'';createRemote({fiche:nf},'Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».');return}var f=fresh();f.eleve=S.eleve||'';f.ref=S.ref||'';open(f);flash('Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».')};
 lib.addEventListener('click',function(e){
@@ -399,7 +433,7 @@ lib.addEventListener('click',function(e){
     return;
   }
   if((id=t.getAttribute('data-open'))){open(ST.fiches[id]);flash('Fiche ouverte : '+label(S)+'.');return}
-  if((id=t.getAttribute('data-dup'))){var c=clone(ST.fiches[id]);c.id=uid();open(c);flash('Copie créée et ouverte : '+label(c)+'.');return}
+  if((id=t.getAttribute('data-dup'))){var c=clone(ST.fiches[id]);c.id=uid();if(c.ex){delete c.ex;c.eleve='';c.num='1'}open(c);flash('Copie créée et ouverte : '+label(c)+'.');return}
   if((id=t.getAttribute('data-rm'))){
     var f=ST.fiches[id];
     if(!confirm('Supprimer la fiche « '+label(f)+' » de ce navigateur ? (Un fichier enregistré n’est pas touché.)'))return;

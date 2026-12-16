@@ -66,8 +66,10 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
 - Les notes « Pas de Node ni de Playwright » et « Rien n'a été testé sur un vrai téléphone » ci-dessous datent du 13/10 : à revérifier.
 
 ## Espace de suivi en ligne (branche prototype-suivi, pas encore en production)
-- api/suivi.js : une fonction Vercel. Un espace par élève = lien secret (?e=…) + un code par rôle
-  (référent, enseignant, famille) envoyé dans l'en-tête X-Suivi-Code, jamais dans l'adresse.
+- api/suivi.js : une fonction Vercel. Un espace pour Mouad = lien secret (?e=…) + UN code partagé par la famille
+  et les enseignants (choix du 16/12 : pas de rôles), envoyé dans l'en-tête X-Suivi-Code, jamais dans l'adresse.
+  Chaque nouvel espace reçoit une fiche d'exemple inventée (bouton « Voir l'exemple rempli »).
+  Pour aller plus loin (plusieurs élèves, vrais comptes) : base de données + création de compte par mail.
   Fiches modifiées champ par champ, sous verrou ; blocage 15 min après 20 codes faux.
 - api/_store.js : Redis par REDIS_URL (base « Redis » du Marketplace Vercel, dépendance npm redis@4.7.1),
   ou Upstash par KV_REST_API_URL / KV_REST_API_TOKEN, sinon fichier .data/ (local).
