@@ -28,6 +28,22 @@ body{margin:0;background:var(--bg);color:#222;font-family:'Nunito Sans','Segoe U
 .lib li button.del{background:none;border:0;color:var(--orange);text-decoration:underline;font-weight:400}
 .libn{font-size:13px;color:#44515C;margin:6px 0 0}
 .msg{max-width:1100px;margin:12px auto 0;padding:10px 20px;background:#e3f1ea;border-left:5px solid #36876B;border-radius:6px;font-size:14px}
+.esp{max-width:1100px;margin:12px auto 0;padding:10px 20px;background:#fff;border-left:5px solid var(--blue);border-radius:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.esp[hidden],.login[hidden]{display:none}
+.esp b{color:var(--ink)}
+.esp .sync{color:#44515C;font-size:13px}
+.esp .sync.bad{color:var(--orange);font-weight:700}
+.esp button{margin-left:auto;font:inherit;font-size:13px;background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer}
+.login{position:fixed;inset:0;z-index:20;background:rgba(31,58,77,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+.login form{background:#fff;border-radius:14px;padding:24px;max-width:380px;width:100%}
+.login h2{margin:0 0 6px;color:var(--ink)}
+.login input{font:inherit;font-size:24px;letter-spacing:4px;text-align:center;width:100%;padding:10px;border:2px solid var(--ink);border-radius:10px;margin:8px 0;text-transform:uppercase}
+.login button{font:inherit;font-weight:700;width:100%;min-height:48px;background:var(--ink);color:#fff;border:0;border-radius:10px;cursor:pointer}
+.login .err{color:var(--orange);min-height:1.2em;margin:8px 0 0}
+body.ro .sheet input,body.ro .sheet textarea:not(#pt){pointer-events:none}
+body.ro .sheet .box:not([data-k^="f"]){pointer-events:none;opacity:.8}
+body.ro .mat .tools,body.ro #next,body.ro #add,body.ro #imp,body.ro #newF,body.ro [data-dup]{display:none!important}
+body.noDel .del{display:none!important}
 .help{max-width:1100px;margin:14px auto 0;padding:0 20px;font-size:14px;color:#44515C;line-height:1.45}
 .help b{color:var(--ink)}
 .wrap{padding:16px 20px 40px;overflow-x:auto}
@@ -136,6 +152,11 @@ tr.off .pause{display:block}
   <p class="libn">Pour transmettre une fiche à un collègue ou à la famille : <b>💾 Enregistrer en fichier</b>, puis envoyez le fichier par mail. Le destinataire l’ouvre avec <b>Ouvrir un fichier</b>.</p>
 </div>
 <div class="msg" id="msg" hidden></div>
+<div class="esp" id="esp" hidden><span id="espT"></span> <span class="sync" id="sync"></span> <button id="logout">Changer de code</button></div>
+<div class="login" id="login" hidden><form id="loginF"><h2>Espace de suivi</h2>
+  <p>Saisissez le code qui vous a été remis (référent, enseignant ou famille).</p>
+  <input id="codeI" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="CODE" required>
+  <button>Entrer</button><p class="err" id="loginE"></p></form></div>
 <div class="help">
   <b>Mode d’emploi.</b> En début de cycle, chaque enseignant écrit <b>un objectif</b> et <b>un critère de réussite</b> pour sa matière (ou ils sont saisis ensemble à la réunion). Décochez « actif ce cycle » pour mettre une matière en pause (pas plus de 2 matières actives, l’outil iPad et le pilotage ne comptent pas). Imprimez en <b>A4 paysage</b> (Ctrl/Cmd + P), glissez la fiche sous pochette plastique et cochez au feutre effaçable pendant le cycle. Les matières en pause ne s’impriment pas. Si l’impression est bloquée dans l’aperçu, ouvrez le fichier .html dans votre navigateur.<br><b>Sauvegarde.</b> Chaque fiche s’enregistre toute seule dans ce navigateur (<b>📂 Mes fiches</b>). En fin de cycle, <b>Nouveau cycle →</b> prépare la fiche suivante sans effacer l’ancienne. Pour la transmettre ou la garder en lieu sûr : <b>💾 Enregistrer en fichier</b>.
 </div>
@@ -164,6 +185,7 @@ tr.off .pause{display:block}
   <div class="foot">
     <div class="b"><strong>Point de la semaine avec la famille (5 lignes)</strong>
       <div class="mini"><span>S1</span><span class="box" data-k="f1"></span><span>S2</span><span class="box" data-k="f2"></span><span>S3</span><span class="box" data-k="f3"></span></div>
+      <textarea id="pt" placeholder="Mission en cours · réussite · difficulté · prochaine étape · relais à la maison"></textarea>
     </div>
     <div class="b"><strong>Micro-bilan (5 min), date : <input id="mbd" style="border:0;border-bottom:1px solid #44515C;width:90px;font:inherit"></strong><textarea id="mb1" placeholder="Ce qui a marché"></textarea></div>
     <div class="b"><strong>À ajuster pour le cycle suivant</strong><textarea id="mb2" placeholder="Matières qui démarrent, niveau suivant"></textarea></div>
@@ -178,6 +200,7 @@ var KEY='fiche-cycle-fiches-v2';     // {cur:id, fiches:{id:fiche}}
 var DEF=[
  {nm:'Pilotage',wh:'Référent · point hebdo, micro-bilan',t:'trans',goal:'Un point de 5 lignes à la famille chaque semaine ; un micro-bilan de 5 min en fin de cycle.',crit:'Le micro-bilan a lieu à la date prévue.'},
  {nm:'Outil iPad',wh:'Transversal',t:'trans'},
+ {nm:'Attitude en classe',wh:'Transversal · comportement',t:'trans'},
  {nm:'Enseignement pro',wh:'',t:''},
  {nm:'Français',wh:'',t:''},
  {nm:'Maths · Physique-chimie',wh:'',t:''},
@@ -185,9 +208,10 @@ var DEF=[
  {nm:'PSE · EPS',wh:'',t:''}
 ];
 function fresh(){
-  var rows=DEF.map(function(r,i){return {nm:r.nm,wh:r.wh,t:r.t,goal:r.goal||'',crit:r.crit||'',on:(r.t==='trans'||i<4),m:{}};});
+  var core=0;
+  var rows=DEF.map(function(r){var on=r.t==='trans'||(core++<2);return {nm:r.nm,wh:r.wh,t:r.t,goal:r.goal||'',crit:r.crit||'',on:on,m:{}};});
   var d=nextMonday(new Date());
-  return {id:uid(),rows:rows,eleve:'',num:'1',d1:iso(d),d2:iso(addDays(d,18)),ref:'',mbd:'',mb1:'',mb2:'',m:{}};
+  return {id:uid(),rows:rows,eleve:'',num:'1',d1:iso(d),d2:iso(addDays(d,18)),ref:'',mbd:'',mb1:'',mb2:'',pt:'',m:{}};
 }
 function uid(){return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function nextMonday(d){var x=new Date(d);var add=(8-x.getDay())%7||7;x.setDate(x.getDate()+add);return x}
@@ -196,6 +220,78 @@ function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+'-'+(m
 function parseIso(s){var p=String(s||'').split('-');return p.length===3?new Date(+p[0],p[1]-1,+p[2]):null}
 function fr(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]:'?'}
 function valid(f){return f&&typeof f==='object'&&Array.isArray(f.rows)}
+var QS=new URLSearchParams(location.search),EID=QS.get('e');
+var R=EID?{id:EID,code:localStorage.getItem('suivi-code-'+EID)||'',role:'',list:[],base:null,pending:null,busy:false}:null;
+function api(a,body){
+  var url='/api/suivi?a='+a+'&id='+encodeURIComponent(R.id)+'&code='+encodeURIComponent(R.code)+(body&&body.fid&&a==='get'?'&fid='+body.fid:'');
+  return fetch(url,{method:body&&a!=='get'?'POST':'GET',headers:{'Content-Type':'application/json'},body:body&&a!=='get'?JSON.stringify(body):undefined})
+   .then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||'Erreur');e.status=r.status;throw e}return j})});
+}
+function flat(o,pre,out){ // feuilles d'un objet → {chemin: valeur}
+  out=out||{};
+  Object.keys(o||{}).forEach(function(k){var v=o[k],p=pre?pre+'.'+k:k;
+    if(v&&typeof v==='object'&&!Array.isArray(v))flat(v,p,out);else out[p]=v});
+  return out;
+}
+function diff(a,b){ // opérations pour passer de a à b ; une ligne ajoutée ou supprimée renvoie toutes les lignes
+  var ops=[];
+  if((a.rows||[]).length!==(b.rows||[]).length){ops.push({p:'rows',v:b.rows});a=clone(a);a.rows=b.rows}
+  var fa=flat(a),fb=flat(b);
+  Object.keys(fb).forEach(function(k){if(/^(id|upd|by)$/.test(k))return;if(JSON.stringify(fa[k])!==JSON.stringify(fb[k]))ops.push({p:k,v:fb[k]})});
+  Object.keys(fa).forEach(function(k){if(!(k in fb)&&!/^(id|upd|by)$/.test(k))ops.push({p:k,v:null})});
+  return ops.filter(function(o){return !/^rows\.\d+/.test(o.p)||!ops.some(function(x){return x.p==='rows'})});
+}
+function pending(){var ops=R.base?diff(R.base,S):[];return R.role==='fam'?ops.filter(function(o){return /^(pt|m\.f[123])$/.test(o.p)}):ops}
+function setSync(t,bad){var e=document.getElementById('sync');e.textContent=t;e.className='sync'+(bad?' bad':'')}
+var pushT;
+function push(){
+  clearTimeout(pushT);
+  pushT=setTimeout(function(){
+    if(R.busy){push();return}
+    var ops=pending();if(!ops.length){setSync('Enregistré ✓');return}
+    R.busy=true;setSync('Enregistrement…');
+    var snap=clone(S);
+    api('patch',{fid:S.id,ops:ops}).then(function(j){R.busy=false;R.base=snap;R.base.upd=S.upd=j.upd;setSync('Enregistré ✓ '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))})
+     .catch(function(e){R.busy=false;setSync('⚠️ Non enregistré : '+e.message,true);if(e.status!==403)setTimeout(push,5000)});
+  },600);
+}
+function poll(){ // reprend les modifications des autres, si l'on n'est pas en train d'écrire
+  if(!R||!R.role||!S||!S.id||R.busy||pending().length)return;
+  var a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))return;
+  api('get',{fid:S.id}).then(function(j){if(j.fiche.upd!==S.upd){S=j.fiche;R.base=clone(S);bind();render();setSync('Mis à jour ('+(S.by||'autre')+') ✓')}}).catch(function(){});
+}
+function loadList(){return api('list').then(function(j){R.list=j.fiches;document.getElementById('espT').innerHTML='Espace de suivi de <b>'+esc(j.prenom)+'</b> · connecté : <b>'+({ref:'référent',ens:'enseignant',fam:'famille'})[j.role]+'</b>';return j})}
+function openRemote(fid){
+  return api('get',{fid:fid}).then(function(j){S=j.fiche;R.base=clone(S);localStorage.setItem('suivi-cur-'+R.id,S.id);bind();render();renderLib();setSync('À jour ✓')});
+}
+function createRemote(body,msg){
+  return api('new',body).then(function(j){return loadList().then(function(){return openRemote(j.fiche.id)})}).then(function(){if(msg)flash(msg)})
+   .catch(function(e){flash('⚠️ '+e.message)});
+}
+function startRemote(){
+  document.getElementById('esp').hidden=false;
+  var hb=[].slice.call(document.querySelectorAll('.help b')).filter(function(b){return b.textContent==='Sauvegarde.'})[0];
+  if(hb)hb.parentNode.innerHTML=hb.parentNode.innerHTML.replace(/<b>Sauvegarde\.<\/b>[\s\S]*$/,'<b>Espace partagé.</b> Chaque modification est enregistrée en ligne et visible par l’équipe et la famille (mise à jour toutes les 15 secondes). <b>📂 Mes fiches</b> garde l’historique des cycles ; <b>Nouveau cycle →</b> prépare la fiche suivante.');
+  document.querySelector('.lib .libh span').textContent='(partagées dans l’espace de suivi)';
+  document.querySelector('.lib .libn').innerHTML='Ces fiches sont partagées : chaque personne qui a le lien et un code voit la même fiche. <b>💾 Enregistrer en fichier</b> reste utile pour garder une copie.';
+  api('login').then(function(j){
+    R.role=j.role;document.getElementById('login').hidden=true;
+    document.body.classList.toggle('ro',j.role==='fam');document.body.classList.toggle('noDel',j.role!=='ref');
+    return loadList();
+  }).then(function(){
+    if(!R.list.length){
+      if(R.role==='fam'){S=fresh();S.id='';bind();render();flash('Aucune fiche pour l’instant : l’équipe n’a pas encore commencé le premier cycle.');return}
+      var f=fresh();f.eleve='';return createRemote({fiche:f},'Première fiche créée dans l’espace.');
+    }
+    var cur=localStorage.getItem('suivi-cur-'+R.id);
+    var fid=R.list.some(function(x){return x.id===cur})?cur:R.list[0].id;
+    return openRemote(fid);
+  }).then(function(){setInterval(poll,15000)}).catch(function(e){
+    if(e.status===401||!R.code){showLogin(R.code?e.message:'');return}
+    document.getElementById('espT').textContent='⚠️ '+e.message;
+  });
+}
+function showLogin(err){document.getElementById('login').hidden=false;document.getElementById('loginE').textContent=err||'';document.getElementById('codeI').focus()}
 var ST,S;
 try{ST=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){ST=null}
 if(!ST||!ST.fiches){
@@ -206,14 +302,14 @@ if(!ST||!ST.fiches){
 S=ST.fiches[ST.cur];
 if(!valid(S)){var ids=Object.keys(ST.fiches);S=ids.length?ST.fiches[ids[0]]:fresh()}
 if(!S.id)S.id=uid();
-function save(){S.upd=Date.now();ST.fiches[S.id]=S;ST.cur=S.id;try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){flash('⚠️ Enregistrement impossible dans ce navigateur : utilisez « Enregistrer en fichier ».')}}
+function save(){if(R){if(S&&S.id)push();return}S.upd=Date.now();ST.fiches[S.id]=S;ST.cur=S.id;try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){flash('⚠️ Enregistrement impossible dans ce navigateur : utilisez « Enregistrer en fichier ».')}}
 function open(f){S=f;if(!S.id)S.id=uid();save();bind();render();renderLib()}
 var msgT;
 function flash(t){var m=document.getElementById('msg');m.textContent=t;m.hidden=false;clearTimeout(msgT);msgT=setTimeout(function(){m.hidden=true},6000)}
 function label(f){return (f.eleve||'Sans prénom')+' · cycle '+(f.num||'?')}
 function renderLib(){
   var ul=document.getElementById('libL');
-  var list=Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).sort(function(a,b){return (b.upd||0)-(a.upd||0)});
+  var list=R?R.list:Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).sort(function(a,b){return (b.upd||0)-(a.upd||0)});
   ul.innerHTML=list.map(function(f){
     return '<li'+(f.id===S.id?' class="cur"':'')+'><span class="t"><b>'+esc(label(f))+'</b><small>du '+fr(f.d1)+' au '+fr(f.d2)+(f.ref?' · référent '+esc(f.ref):'')+'</small></span>'+
       (f.id===S.id?'':'<button data-open="'+f.id+'">Ouvrir</button>')+
@@ -287,10 +383,21 @@ document.getElementById('sheet').addEventListener('click',function(e){
 });
 document.getElementById('add').onclick=function(){S.rows.push({nm:'Nouvelle matière',wh:'',t:'',goal:'',crit:'',on:false,m:{}});save();render()};
 var lib=document.getElementById('lib');
-document.getElementById('libBtn').onclick=function(){lib.hidden=!lib.hidden;renderLib()};
-document.getElementById('newF').onclick=function(){var f=fresh();f.eleve=S.eleve||'';f.ref=S.ref||'';open(f);flash('Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».')};
+document.getElementById('libBtn').onclick=function(){lib.hidden=!lib.hidden;if(R&&!lib.hidden)loadList().then(renderLib);else renderLib()};
+document.getElementById('newF').onclick=function(){
+  if(R){var nf=fresh();nf.eleve=S.eleve||'';nf.ref=S.ref||'';createRemote({fiche:nf},'Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».');return}var f=fresh();f.eleve=S.eleve||'';f.ref=S.ref||'';open(f);flash('Nouvelle fiche créée. L’ancienne reste dans « Mes fiches ».')};
 lib.addEventListener('click',function(e){
   var t=e.target,id;
+  if(R){
+    if((id=t.getAttribute('data-open'))){openRemote(id).then(function(){flash('Fiche ouverte : '+label(S)+'.')});return}
+    if((id=t.getAttribute('data-dup'))){createRemote({mode:'dup',from:id},'Copie créée et ouverte.');return}
+    if((id=t.getAttribute('data-rm'))){
+      var rf=R.list.filter(function(x){return x.id===id})[0];
+      if(!confirm('Supprimer la fiche « '+label(rf)+' » de l’espace de suivi, pour tout le monde ?'))return;
+      api('del',{fid:id}).then(loadList).then(function(){if(id===S.id&&R.list.length)return openRemote(R.list[0].id);renderLib()}).catch(function(e){flash('⚠️ '+e.message)});
+    }
+    return;
+  }
   if((id=t.getAttribute('data-open'))){open(ST.fiches[id]);flash('Fiche ouverte : '+label(S)+'.');return}
   if((id=t.getAttribute('data-dup'))){var c=clone(ST.fiches[id]);c.id=uid();open(c);flash('Copie créée et ouverte : '+label(c)+'.');return}
   if((id=t.getAttribute('data-rm'))){
@@ -303,6 +410,7 @@ lib.addEventListener('click',function(e){
 });
 document.getElementById('next').onclick=function(){
   if(!confirm('Créer le cycle '+((parseInt(S.num,10)||0)+1)+' à partir de celui-ci ?\n\n• Jalon atteint : objectif à réécrire (niveau suivant).\n• Presque ou pas encore : l’objectif est repris.\n• Les cases sont vidées. Le cycle actuel reste dans « Mes fiches ».'))return;
+  if(R){var pv=label(S);createRemote({mode:'next',from:S.id}).then(function(){flash('Cycle '+S.num+' créé (du '+fr(S.d1)+' au '+fr(S.d2)+'). « '+pv+' » reste dans Mes fiches.')});return}
   var prev=label(S);open(nextCycle(S));
   flash('Cycle '+S.num+' créé (du '+fr(S.d1)+' au '+fr(S.d2)+'). « '+prev+' » reste dans Mes fiches.');
 };
@@ -323,13 +431,14 @@ impf.onchange=function(){
     var o=null;try{o=JSON.parse(rd.result)}catch(e){}
     var f=o&&(o.fiche||o);
     if(!valid(f)){alert('Ce fichier n’est pas une fiche de cycle.');return}
+    if(R){createRemote({fiche:f},'Fiche du fichier ajoutée à l’espace de suivi : '+label(f)+'.');return}
     if(f.id&&ST.fiches[f.id]&&!confirm('Cette fiche existe déjà dans ce navigateur. Remplacer par la version du fichier ?\n(Annuler = l’ajouter comme copie.)'))f.id=uid();
     open(f);flash('Fiche ouverte depuis le fichier : '+label(f)+'.');
   };
   rd.readAsText(file);
 };
 function bind(){
-  var map={eleve:'eleve',num:'num',d1:'d1',d2:'d2',ref:'ref',mbd:'mbd',mb1:'mb1',mb2:'mb2'};
+  var map={eleve:'eleve',num:'num',d1:'d1',d2:'d2',ref:'ref',mbd:'mbd',mb1:'mb1',mb2:'mb2',pt:'pt'};
   Object.keys(map).forEach(function(id){
     var el=document.getElementById(id);el.value=S[map[id]]||'';
     el.oninput=function(){S[map[id]]=el.value;save();if(id==='d1'&&el.value){var p=el.value.split('-');var d=new Date(p[0],p[1]-1,p[2]);S.d2=iso(addDays(d,18));document.getElementById('d2').value=S.d2;save()}if(el.tagName==='TEXTAREA')grow()};
@@ -337,7 +446,10 @@ function bind(){
   ['f1','f2','f3'].forEach(function(k){var b=document.querySelector('.foot .box[data-k="'+k+'"]');b.classList.toggle('on',!!S.m[k])});
   
 }
-save();bind();render();renderLib();
+document.getElementById('loginF').onsubmit=function(e){e.preventDefault();R.code=document.getElementById('codeI').value.trim().toUpperCase();localStorage.setItem('suivi-code-'+R.id,R.code);startRemote()};
+document.getElementById('logout').onclick=function(){localStorage.removeItem('suivi-code-'+R.id);R.code='';showLogin('')};
+if(R){S=fresh();S.id='';bind();render();if(R.code)startRemote();else showLogin('')}
+else{save();bind();render();renderLib()}
 })();
 </script>
 </body>

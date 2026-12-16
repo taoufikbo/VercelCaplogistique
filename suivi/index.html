@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Créer un espace de suivi · Mon CAP Logistique</title>
+<style>
+:root{--ink:#1F3A4D;--blue:#2F6F8F;--orange:#B4531F;--bg:#E9EEF1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#222;font-family:'Segoe UI',Arial,sans-serif;font-size:16px;line-height:1.5}
+header{background:var(--ink);color:#fff;padding:14px 20px}
+header a{color:#fff;font-weight:700;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{color:var(--ink);font-size:26px;margin:8px 0}
+.card{background:#fff;border-radius:12px;padding:18px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+label{font-weight:700;color:var(--ink)}
+input{font:inherit;width:100%;padding:10px;border:2px solid #9fb6c3;border-radius:8px;margin:6px 0 12px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;background:var(--ink);color:#fff;border:0;border-radius:10px;cursor:pointer}
+button.sec{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.link{word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;font-family:Consolas,monospace;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+td{padding:8px;border-top:1px solid #d5dbe0;vertical-align:top}
+td.code{font-family:Consolas,monospace;font-size:22px;letter-spacing:3px;font-weight:700;color:var(--ink);white-space:nowrap}
+.warn{border-left:5px solid var(--orange);background:#fdf1ea;padding:10px 14px;border-radius:6px;font-size:14px}
+.err{color:var(--orange);font-weight:700}
+[hidden]{display:none!important}
+@media print{header,#form,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><a href="/accompagnement/">← Espace parents</a></header>
+<main>
+<h1>Espace de suivi en ligne</h1>
+<p>Un espace partagé par élève : l’équipe remplit les fiches de cycle, chacun retrouve l’historique des cycles, la famille suit le point de la semaine. Pas de compte à créer : <b>un lien et un code</b>.</p>
+
+<div class="card" id="form">
+  <form id="f">
+    <label for="prenom">Prénom de l’élève</label>
+    <input id="prenom" maxlength="40" required placeholder="prénom seulement">
+    <button>Créer l’espace</button> <span class="err" id="err"></span>
+  </form>
+  <p style="font-size:14px;color:#44515C;margin:12px 0 0">Ne mettez que le prénom. L’espace ne contient que les objectifs, les critères, les cases cochées et le point de la semaine : <b>aucune information médicale</b>.</p>
+</div>
+
+<div class="card" id="done" hidden>
+  <h2 style="margin-top:0;color:var(--ink)">Espace créé pour <span id="pn"></span></h2>
+  <p><b>Le lien</b> (le même pour tout le monde) :</p>
+  <p class="link" id="lnk"></p>
+  <p class="noprint"><button class="sec" id="copy">Copier le lien</button> <button class="sec" id="go">Ouvrir l’espace</button> <button class="sec" onclick="print()">Imprimer cette page</button></p>
+  <p><b>Les codes</b>, un par rôle :</p>
+  <table>
+    <tr><td class="code" id="c-ref"></td><td><b>Référent</b> du parcours : crée les cycles, remplit tout, peut supprimer une fiche.</td></tr>
+    <tr><td class="code" id="c-ens"></td><td><b>Enseignants</b> : remplissent leur ligne, cochent les semaines et les jalons.</td></tr>
+    <tr><td class="code" id="c-fam"></td><td><b>Famille</b> : lit la fiche, coche et écrit le point de la semaine.</td></tr>
+  </table>
+  <p class="warn">Notez ces codes maintenant : ils ne seront plus affichés. Donnez à chacun <b>le lien et son code seulement</b>.</p>
+</div>
+</main>
+<script>
+document.getElementById('f').onsubmit=function(e){
+  e.preventDefault();
+  var err=document.getElementById('err');err.textContent='';
+  fetch('/api/suivi?a=create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prenom:document.getElementById('prenom').value})})
+  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Erreur');return j})})
+  .then(function(j){
+    var url=location.origin+'/accompagnement/fiche-de-cycle.html?e='+j.id;
+    document.getElementById('pn').textContent=j.prenom;
+    document.getElementById('lnk').textContent=url;
+    ['ref','ens','fam'].forEach(function(k){document.getElementById('c-'+k).textContent=j.codes[k]});
+    document.getElementById('form').hidden=true;document.getElementById('done').hidden=false;
+    document.getElementById('copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(url);this.textContent='Lien copié ✓'};
+    document.getElementById('go').onclick=function(){open(url,'_blank')};
+  }).catch(function(e){err.textContent=e.message});
+};
+</script>
+</body>
+</html>
