@@ -11,6 +11,8 @@ body{margin:0;background:var(--bg);color:#222;font-family:'Nunito Sans','Segoe U
 .bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 .bar h1{font-size:18px;margin:0 10px 0 0;font-weight:700}
 .bar button{font:inherit;background:#fff;color:var(--ink);border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.bar #exF{background:#FFD54A;color:#1d2b36}
+.bar #exF.back{background:#fff}
 .bar button.sec{background:transparent;color:#fff;border:1px solid #9fb6c3}
 .bar .cnt{font-size:14px;padding:6px 12px;border-radius:20px;background:#2c5670}
 .bar .cnt.warn{background:var(--orange)}
@@ -141,6 +143,7 @@ tr.off .pause{display:block}
 <div class="bar">
   <a href="./" style="color:#fff;font-weight:700;text-decoration:none">← Espace parents</a>
   <h1>Fiche de cycle</h1>
+  <button id="exF">💡 Voir un exemple rempli</button>
   <button id="libBtn">📂 Mes fiches</button>
   <button id="next">Nouveau cycle →</button>
   <button class="sec" id="exp">💾 Enregistrer en fichier</button>
@@ -151,7 +154,6 @@ tr.off .pause{display:block}
 </div>
 <div class="lib" id="lib" hidden>
   <div class="libh"><strong>Mes fiches</strong> <span>(enregistrées dans ce navigateur)</span>
-    <button id="exF">Voir l’exemple rempli</button>
     <button id="newF">+ Nouvelle fiche vide</button></div>
   <ul id="libL"></ul>
   <p class="libn">Pour transmettre une fiche à un collègue ou à la famille : <b>💾 Enregistrer en fichier</b>, puis envoyez le fichier par mail. Le destinataire l’ouvre avec <b>Ouvrir un fichier</b>.</p>
@@ -332,7 +334,13 @@ function open(f){S=f;if(!S.id)S.id=uid();save();bind();render();renderLib()}
 var msgT;
 function flash(t){var m=document.getElementById('msg');m.textContent=t;m.hidden=false;clearTimeout(msgT);msgT=setTimeout(function(){m.hidden=true},6000)}
 function label(f){return f.ex?'Exemple fictif · à copier':(f.eleve||'Sans prénom')+' · cycle '+(f.num||'?')}
-function showEx(){document.getElementById('exb').hidden=!(S&&S.ex)}
+var lastReal=null; // dernière vraie fiche ouverte, pour revenir depuis l'exemple
+function showEx(){
+  var ex=!!(S&&S.ex),b=document.getElementById('exF');
+  if(!ex&&S&&S.id)lastReal=S.id;
+  document.getElementById('exb').hidden=!ex;
+  b.textContent=ex?'← Revenir à ma fiche':'💡 Voir un exemple rempli';b.classList.toggle('back',ex);
+}
 function renderLib(){
   var ul=document.getElementById('libL');
   var list=R?R.list:Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).sort(function(a,b){return (b.upd||0)-(a.upd||0)});
@@ -411,6 +419,10 @@ document.getElementById('add').onclick=function(){S.rows.push({nm:'Nouvelle mati
 var lib=document.getElementById('lib');
 document.getElementById('libBtn').onclick=function(){lib.hidden=!lib.hidden;if(R&&!lib.hidden)loadList().then(renderLib);else renderLib()};
 document.getElementById('exF').onclick=function(){
+  if(S&&S.ex){
+    if(R){var back=R.list.filter(function(x){return x.id===lastReal})[0]||R.list.filter(function(x){return !x.ex})[0];if(back)openRemote(back.id);return}
+    var lb=ST.fiches[lastReal]||Object.keys(ST.fiches).map(function(k){return ST.fiches[k]}).filter(function(x){return !x.ex})[0];
+    if(lb)open(lb);else{var nf0=fresh();open(nf0)}return}
   if(R){var rx=R.list.filter(function(x){return x.ex})[0];
     if(rx){openRemote(rx.id);return}
     createRemote({fiche:example()},'Exemple rempli ajouté à « Mes fiches ».');return}
