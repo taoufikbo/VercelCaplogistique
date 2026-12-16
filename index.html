@@ -499,6 +499,23 @@ button.chip.on{background:#FFF1B8;border-color:#2B2B2B}
 @media(min-width:820px){#hinfo{display:flex}.chip.dm{display:none}}
 body.hc .chip{outline:3px solid #000;outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){#side,#side .chev{transition:none}}
+/* accueil simple : d'abord, ensuite */
+.ft{max-width:520px;margin:0 auto}
+.ft .dt{font-size:18px;color:#5b6170;margin:6px 0 10px;text-align:center}
+.ftc{border:4px solid var(--ink);border-radius:20px;background:#fff;padding:16px;text-align:center;margin:0 0 6px}
+.ftc .lb{font-size:16px;font-weight:700;text-transform:none;color:#5b6170}
+.ftc .ic{font-size:52px;line-height:1.1;display:block;margin:4px 0}
+.ftc b{display:block;font-size:26px;line-height:1.2}
+.ftc .sm2{font-size:17px;color:#5b6170}
+.ftc.now{border-color:var(--grn);box-shadow:0 5px 0 var(--grn)}
+.ftc.ok{background:#DDF6EC;border-color:var(--grn)}
+.ftc.lock{border-style:dashed;border-color:#9aa0ab;color:#5b6170}
+.ftc.lock .ic{filter:grayscale(1);opacity:.6}
+.ftar{text-align:center;font-size:34px;line-height:1;margin:2px 0 6px;color:#9aa0ab}
+.ftgo{display:block;width:100%;min-height:80px;margin:16px 0 8px;border-radius:20px;border:4px solid var(--ink);background:var(--grn);color:#fff;font:inherit;font-size:30px;font-weight:700;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+.ftgames{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.ftmore{display:block;margin:22px auto 4px;min-height:48px;padding:0 22px;border-radius:14px;border:2px solid #9aa0ab;background:transparent;font:inherit;font-size:18px;color:#3a404c;cursor:pointer}
+.backsimple{display:block;margin:0 auto 10px;min-height:48px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--yel);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2122,10 +2139,40 @@ function setView(v){S.view=v;save();home()}
 const viewSwitch=()=>`<div class="vsw" role="group" aria-label="Choisir la vue"><button class="${S.view==='carte'?'':'on'}" aria-pressed="${S.view!=='carte'}" onclick="setView('cercle')">⭕ Cercle</button><button class="${S.view==='carte'?'on':''}" aria-pressed="${S.view==='carte'}" onclick="setView('carte')">🕸️ Carte</button></div>`;
 
 /* ---------- accueil ---------- */
-function home(){
+// Accueil simple (modèle « d'abord, ensuite ») : une tâche, puis le jeu. Tout le reste est derrière « Plus ».
+let FULL=false;
+function home(){if(FULL)homeFull();else homeSimple()}
+function showFull(){FULL=true;homeFull()}
+function showSimple(){FULL=false;homeSimple()}
+function homeSimple(){
+  stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
+  const t=dayNum(),done=!!(S.mission&&S.mission.day===t),n=done?0:buildMission().length;
+  const bn=S.rw&&S.rw.bonus,games=done&&bn&&bn.d===t;
+  const day=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const first=done
+    ?`<div class="ftc ok" role="status"><span class="lb">D’abord</span><span class="ic" aria-hidden="true">✅</span><b>Ma mission est faite</b><span class="sm2">Bravo !</span></div>`
+    :n?`<div class="ftc now"><span class="lb">D’abord</span><span class="ic" aria-hidden="true">📦</span><b>Ma mission du jour</b><span class="sm2">${n} questions · ${n<=5?'3':'5'} minutes</span></div>`
+    :`<div class="ftc ok"><span class="lb">D’abord</span><span class="ic" aria-hidden="true">✅</span><b>Rien à revoir aujourd’hui</b></div>`;
+  const then=games
+    ?`<div class="ftc now"><span class="lb">Ensuite</span><span class="ic" aria-hidden="true">🎮</span><b>Je choisis mon jeu</b>${bonusHtml().replace(/<p><b>🎁 Mon cadeau du jour<\/b><\/p>/,'').replace('class="btns"','class="ftgames"')||'<span class="sm2">Tous les jeux sont faits. À demain !</span>'}</div>`
+    :`<div class="ftc ${done?'ok':'lock'}"><span class="lb">Ensuite</span><span class="ic" aria-hidden="true">🎮</span><b>Un jeu au choix</b><span class="sm2">${done?'À demain !':'Bowling, tirs au but, mémo ou film'}</span></div>`;
+  const msg=done?'Ma mission est faite. Je choisis mon jeu.':n?`D’abord, ma mission du jour : ${n} questions. Ensuite, un jeu au choix.`:'Rien à revoir aujourd’hui.';
+  app.innerHTML=`<div class="ft">
+  <p class="dt">${day.charAt(0).toUpperCase()+day.slice(1)} ${spk(msg)}</p>
+  ${first}
+  <div class="ftar" aria-hidden="true">⬇</div>
+  ${then}
+  ${!done&&n?`<button class="ftgo" onclick="startMission()">▶ Commencer</button>`:''}
+  <button class="ftmore" onclick="showFull()">Plus</button>
+  </div>`;
+  updBar();
+  if(S.auto)setTimeout(()=>say(msg),400);
+}
+function homeFull(){
   stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
   const t=total(),m=maxStars(),pct=t/m,lv=level(pct);
   app.innerHTML=`
+  <button class="backsimple" onclick="showSimple()">⬅ Accueil simple</button>
   <div class="top"><div class="sign"><h1>🚚 Mon CAP Logistique</h1></div></div>
   ${dashHtml()}
   ${missionHtml()}
@@ -2160,7 +2207,7 @@ function home(){
   updBar();
 }
 function resetAll(){S.stars={};S.badges=[];save();resetStep=0;closeAa();home()}
-function pauseZone(){home();const d=$('pausez');if(d){d.open=true;d.scrollIntoView({block:'start'})}}
+function pauseZone(){showFull();const d=$('pausez');if(d){d.open=true;d.scrollIntoView({block:'start'})}}
 
 /* ---------- matière ---------- */
 function openBloc(bid){
@@ -2607,7 +2654,7 @@ function finishMission(){
     ${goalLine()}
     ${bonusHtml()}
     <div class="btns">
-      <button class="nb go" onclick="home()">🏠 Accueil</button>
+      <button class="nb go" onclick="showSimple()">🎮 Je choisis mon jeu</button>
       <button class="nb" onclick="pauseZone()">😄 Pause</button>
       <button class="nb" onclick="recompenses()">🎁 Récompenses</button>
     </div>
