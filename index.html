@@ -520,6 +520,8 @@ body.hc .chip{outline:3px solid #000;outline-offset:-3px}
 body.mtOn{padding-bottom:52px}
 .mt .mtb{width:60px;height:5px;border-radius:3px;background:#e4e6ea;overflow:hidden}
 .mt .mtb i{display:block;height:100%;background:#9fb8ad}
+.fsb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:68px;margin:26px 0 8px;padding:10px 16px;border-radius:18px;border:4px solid var(--ink);background:var(--blu);color:#fff;font-size:24px;font-weight:700;text-decoration:none;box-shadow:0 5px 0 var(--ink);line-height:1.2}
+.fsb small{display:block;font-size:15px;font-weight:400}
 .ftlinks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .ftlinks .ftmore{margin:0}
 a.ftmore{display:inline-flex;align-items:center;text-decoration:none}
@@ -2151,6 +2153,7 @@ const viewSwitch=()=>`<div class="vsw" role="group" aria-label="Choisir la vue">
 let FULL=false;
 function home(){if(FULL)homeFull();else homeSimple()}
 function ficheUrl(){let e='';try{e=localStorage.getItem('suivi-dernier-espace')||''}catch(x){}return 'accompagnement/fiche-de-cycle.html'+(/^[a-z0-9]{16}$/.test(e)?'?e='+e:'')}
+const fsbHtml=()=>`<a class="fsb" href="${ficheUrl()}"><span aria-hidden="true">📋</span><span>Fiche de suivi<small>famille et professeurs</small></span></a>`;
 function showFull(){FULL=true;homeFull()}
 function showSimple(){FULL=false;homeSimple()}
 function homeSimple(){
@@ -2172,8 +2175,8 @@ function homeSimple(){
   <div class="ftar" aria-hidden="true">⬇</div>
   ${then}
   ${!done&&n?`<button class="ftgo" onclick="startMission()">▶ Commencer</button>`:''}
-  <div class="ftlinks"><button class="ftmore" onclick="showFull()">Plus</button>
-  <a class="ftmore" href="${ficheUrl()}">📋 Fiche de suivi</a></div>
+  ${fsbHtml()}
+  <div class="ftlinks"><button class="ftmore" onclick="showFull()">Plus</button></div>
   </div>`;
   updBar();
   if(S.auto)setTimeout(()=>say(msg),400);
@@ -2183,6 +2186,7 @@ function homeFull(){
   const t=total(),m=maxStars(),pct=t/m,lv=level(pct);
   app.innerHTML=`
   <button class="backsimple" onclick="showSimple()">⬅ Accueil simple</button>
+  ${fsbHtml()}
   <div class="top"><div class="sign"><h1>🚚 Mon CAP Logistique</h1></div></div>
   ${dashHtml()}
   ${missionHtml()}
