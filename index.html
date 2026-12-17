@@ -16,6 +16,9 @@ button:focus-visible,.hot:focus-visible{outline:4px solid var(--blu);outline-off
 /* barre du haut */
 #bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px 14px;background:var(--ink);color:#fff}
 #bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--yel)}
+.hsuivi{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:var(--blu);color:#fff;font-weight:700;font-size:17px;text-decoration:none;white-space:nowrap;flex:none}
+@media (max-width:520px){.hsuivi .hst{display:none}.hsuivi{padding:0 10px}}
+@media (max-width:420px){.hsuivi{display:none}}
 .ib{width:44px;height:44px;border-radius:12px;background:#333b4f;font-size:22px;line-height:1}
 .ib.off{opacity:.35}
 #tot{margin-left:auto;color:var(--yel);font-weight:700;white-space:nowrap}
@@ -537,6 +540,7 @@ a.ftmore{display:inline-flex;align-items:center;text-decoration:none}
   <button class="ib" id="b-comf" onclick="toggleAa(event)" title="Réglages d'affichage" aria-label="Réglages d'affichage" aria-haspopup="true" style="font-size:18px;font-weight:700">Aa</button>
   <button class="ib" id="b-fx" onclick="tog('fx')" title="Sons du jeu" aria-label="Sons du jeu">🎵</button>
   <span id="hinfo"><span id="hdate"></span><button id="hwx" onclick="openWx()" aria-label="Météo">🌦️ …</button></span>
+  <a class="hsuivi" id="hsuivi" href="accompagnement/fiche-de-cycle.html" onclick="this.href=ficheUrl()" aria-label="Fiche de suivi">📋<span class="hst"> Suivi</span></a>
   <span id="tot">★ 0/24</span>
 </header>
 <div id="layout">
@@ -2150,7 +2154,7 @@ const viewSwitch=()=>`<div class="vsw" role="group" aria-label="Choisir la vue">
 
 /* ---------- accueil ---------- */
 // Accueil simple (modèle « d'abord, ensuite ») : une tâche, puis le jeu. Tout le reste est derrière « Plus ».
-let FULL=false;
+let FULL=false,SAID=false; // SAID : la consigne de l'accueil n'est lue qu'une fois (le 🔊 la relit à la demande)
 function home(){if(FULL)homeFull();else homeSimple()}
 function ficheUrl(){let e='';try{e=localStorage.getItem('suivi-dernier-espace')||''}catch(x){}return 'accompagnement/fiche-de-cycle.html'+(/^[a-z0-9]{16}$/.test(e)?'?e='+e:'')}
 const fsbHtml=()=>`<a class="fsb" href="${ficheUrl()}"><span aria-hidden="true">📋</span><span>Fiche de suivi<small>famille et professeurs</small></span></a>`;
@@ -2179,7 +2183,7 @@ function homeSimple(){
   <div class="ftlinks"><button class="ftmore" onclick="showFull()">Plus</button></div>
   </div>`;
   updBar();
-  if(S.auto)setTimeout(()=>say(msg),400);
+  if(S.auto&&!SAID){SAID=true;setTimeout(()=>say(msg),400)}
 }
 function homeFull(){
   MT=null;mtTick();stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
