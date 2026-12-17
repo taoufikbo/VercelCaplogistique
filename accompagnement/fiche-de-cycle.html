@@ -301,6 +301,7 @@ function startRemote(){
   document.querySelector('.lib .libh span').textContent='(partagées dans l’espace de suivi)';
   document.querySelector('.lib .libn').innerHTML='Ces fiches sont partagées : chaque personne qui a le lien et un code voit la même fiche. <b>💾 Enregistrer en fichier</b> reste utile pour garder une copie.';
   api('login').then(function(j){
+    try{localStorage.setItem('suivi-dernier-espace',R.id)}catch(e){} // lien direct depuis l'accueil du site
     R.role=j.role;document.getElementById('login').hidden=true;
     document.body.classList.toggle('ro',j.role==='fam');document.body.classList.toggle('noDel',j.role!=='ref');
     return loadList();

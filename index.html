@@ -515,6 +515,14 @@ body.hc .chip{outline:3px solid #000;outline-offset:-3px}
 .ftgo{display:block;width:100%;min-height:80px;margin:16px 0 8px;border-radius:20px;border:4px solid var(--ink);background:var(--grn);color:#fff;font:inherit;font-size:30px;font-weight:700;box-shadow:0 5px 0 var(--ink);cursor:pointer}
 .ftgames{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .ftmore{display:block;margin:22px auto 4px;min-height:48px;padding:0 22px;border-radius:14px;border:2px solid #9aa0ab;background:transparent;font:inherit;font-size:18px;color:#3a404c;cursor:pointer}
+.mt{position:fixed;right:10px;bottom:10px;z-index:30;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.85);border:1px solid #c9ccd3;font-size:14px;color:#5b6170;pointer-events:none}
+.mt[hidden]{display:none}
+body.mtOn{padding-bottom:52px}
+.mt .mtb{width:60px;height:5px;border-radius:3px;background:#e4e6ea;overflow:hidden}
+.mt .mtb i{display:block;height:100%;background:#9fb8ad}
+.ftlinks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.ftlinks .ftmore{margin:0}
+a.ftmore{display:inline-flex;align-items:center;text-decoration:none}
 .backsimple{display:block;margin:0 auto 10px;min-height:48px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--yel);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 </style>
 </head>
@@ -2142,10 +2150,11 @@ const viewSwitch=()=>`<div class="vsw" role="group" aria-label="Choisir la vue">
 // Accueil simple (modèle « d'abord, ensuite ») : une tâche, puis le jeu. Tout le reste est derrière « Plus ».
 let FULL=false;
 function home(){if(FULL)homeFull();else homeSimple()}
+function ficheUrl(){let e='';try{e=localStorage.getItem('suivi-dernier-espace')||''}catch(x){}return 'accompagnement/fiche-de-cycle.html'+(/^[a-z0-9]{16}$/.test(e)?'?e='+e:'')}
 function showFull(){FULL=true;homeFull()}
 function showSimple(){FULL=false;homeSimple()}
 function homeSimple(){
-  stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
+  MT=null;mtTick();stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
   const t=dayNum(),done=!!(S.mission&&S.mission.day===t),n=done?0:buildMission().length;
   const bn=S.rw&&S.rw.bonus,games=done&&bn&&bn.d===t;
   const day=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -2163,13 +2172,14 @@ function homeSimple(){
   <div class="ftar" aria-hidden="true">⬇</div>
   ${then}
   ${!done&&n?`<button class="ftgo" onclick="startMission()">▶ Commencer</button>`:''}
-  <button class="ftmore" onclick="showFull()">Plus</button>
+  <div class="ftlinks"><button class="ftmore" onclick="showFull()">Plus</button>
+  <a class="ftmore" href="${ficheUrl()}">📋 Fiche de suivi</a></div>
   </div>`;
   updBar();
   if(S.auto)setTimeout(()=>say(msg),400);
 }
 function homeFull(){
-  stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
+  MT=null;mtTick();stopSay();stopAnim();window.scrollTo(0,0);ctx={bid:null,sid:null};PARCCTX=null;
   const t=total(),m=maxStars(),pct=t/m,lv=level(pct);
   app.innerHTML=`
   <button class="backsimple" onclick="showSimple()">⬅ Accueil simple</button>
@@ -2383,8 +2393,21 @@ function buildMission(){
   }
   return mixFormats(list);
 }
+// Temps de la mission : discret, il avance sans compte à rebours ni alerte (bilans : temps visible, sans pression).
+let MT=null;
+function mtTick(){
+  let el=document.getElementById('mt');
+  if(!el){el=document.createElement('div');el.id='mt';el.className='mt';el.setAttribute('aria-hidden','true');el.innerHTML='<span>⏱</span><span id="mtx"></span><span class="mtb"><i id="mtbar"></i></span>';document.body.appendChild(el)}
+  const on=!!(MT&&cur&&cur.mission&&!cur.parcRev);
+  el.hidden=!on;document.body.classList.toggle('mtOn',on);if(!on)return;
+  const s=Math.floor((Date.now()-MT.t0)/1000),m=Math.floor(s/60);
+  document.getElementById('mtx').textContent=(m<1?'moins d’1':m)+' min'+(MT.plan?' sur '+MT.plan:'');
+  document.getElementById('mtbar').style.width=Math.min(100,MT.plan?s/(MT.plan*60)*100:0)+'%';
+}
+setInterval(mtTick,5000);
 function startMission(){
   const list=buildMission();if(!list.length)return;
+  MT={t0:Date.now(),plan:list.length<=5?3:5};setTimeout(mtTick,0);
   ctx={bid:null,sid:null};
   const nw=list.filter(e=>e.isNew).pop();if(nw){S.last={bid:nw.b.id,sid:nw.s.id};save()}
   cur={g:{id:'_mission',icon:'▶️',name:'Ma mission du jour',mix:true},s:null,qs:altQs(list.map(e=>e.q)),i:0,pts:0,first:0,tries:0,locked:false,streak:0,missed:new Set(),review:false,mission:true,cf:0,cs:0};
@@ -2630,7 +2653,7 @@ function moi(keep){
   updBar();
 }
 function finishMission(){
-  stopSay();window.scrollTo(0,0);
+  MT=null;mtTick();stopSay();window.scrollTo(0,0);
   const t=dayNum(),n=cur.qs.length,ok=cur.first;
   const firstToday=!(S.mission&&S.mission.day===t);   // 1 seul ticket par jour : « Continuer quand même » n'en donne pas
   S.mission={day:t,n,ok};save();
