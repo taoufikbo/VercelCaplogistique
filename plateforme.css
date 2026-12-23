@@ -57,3 +57,30 @@ body.pf-focus .mt{display:none}
 body.hc .pf-c,body.hc .pf-row,body.hc .pf-ch button{border-color:#000}
 @media (max-width:480px){#pf-tabs button{font-family:Arial,sans-serif;font-size:12px}}
 @media (max-width:380px){#pf-tabs button{font-size:11px}.pf-h h1{font-size:23px}}
+
+/* ---------- lecture et attention (lecture.js) ---------- */
+#b-comf.off{opacity:1}
+pf-a{color:#1546B8}pf-b{color:#A8131F}
+body.pf-sp main,body.pf-sp main button,body.pf-sp main input,.pf-prev.sp{letter-spacing:.1em;word-spacing:.28em}
+body.pf-sp main{line-height:1.8}
+body.pf-sp main p,body.pf-sp main small{line-height:1.7}
+body.pf-sp main svg text{letter-spacing:0;word-spacing:0}
+body.pf-bg-w:not(.hc){--bg:#fff}body.pf-bg-b:not(.hc){--bg:#E6EFF7}body.pf-bg-g:not(.hc){--bg:#E8F1E6}
+.pf-prev{background:var(--bg);border-radius:12px;padding:12px;margin:0;font-size:19px;line-height:1.7}
+.pf-bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pf-bgs button{height:48px;border-radius:12px;border:3px solid #cfd6e0}
+.pf-bgs button[aria-pressed=true]{border:4px solid #1F2430}
+.aap summary{min-height:48px;display:flex;align-items:center;font-weight:700;font-size:16px;cursor:pointer;margin-top:8px}
+/* écran calme : ni mouvement, ni score, ni chemin de navigation pendant une question */
+body.pf-calm *,body.pf-calm *::before,body.pf-calm *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+body.pf-calm.pf-focus .crumbs,body.pf-calm.pf-focus .pts,body.pf-calm.pf-focus .stk,body.pf-calm .fl{display:none!important}
+/* une couleur stable par matière : on se repère sans lire */
+.pf-row[style*="--c"],.pf-ch button[style*="--c"]{border-left:10px solid var(--c)}
+#b-slow,#b-fx{display:none}
+@media (max-width:1100px){#hinfo,#hsuivi{display:none!important}}
+body.pf-calm #tot,body.pf-calm .crumbs{display:none}
+@media (max-width:480px){#tot{display:none}}
+#pf-help{margin-left:auto!important}
+main :is(h1,h2,h3,p,small,.kb,.ans,.ans span,.x){min-width:0;overflow-wrap:anywhere}
+main .model{flex-wrap:wrap}main .model>*{min-width:0;overflow-wrap:anywhere}
+main .ans .oi{flex:none;min-width:auto;overflow-wrap:normal}

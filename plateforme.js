@@ -26,8 +26,8 @@ const pfList=k=>Object.values(PD[k]).filter(x=>!x.del&&pfDn(x.date)!=null).sort(
 const pfEvals=()=>pfList('e').filter(e=>pfDn(e.date)>=dayNum());
 const pfPast=()=>pfList('e').filter(e=>pfDn(e.date)<dayNum()).reverse();
 const pfTasks=()=>pfList('t').filter(t=>t.fin==null);
-const PF_SUBJ=()=>BLOCS.map(b=>({id:b.id,icon:b.icon,name:b.name})).concat([{id:'aut',icon:'📚',name:'Autre'}]);
-const pfSubj=id=>PF_SUBJ().find(s=>s.id===id)||{id:'aut',icon:'📚',name:'Autre'};
+const PF_SUBJ=()=>BLOCS.map(b=>({id:b.id,icon:b.icon,name:b.name,c:b.c})).concat([{id:'aut',icon:'📚',name:'Autre',c:'#7A8190'}]);
+const pfSubj=id=>PF_SUBJ().find(s=>s.id===id)||{id:'aut',icon:'📚',name:'Autre',c:'#7A8190'};
 const PF_TYPES=[['ctrl','📝','Contrôle'],['ccf','🎓','CCF (examen)'],['oral','🗣️','Oral'],['prat','📦','Pratique']];
 const pfType=id=>PF_TYPES.find(t=>t[0]===id)||PF_TYPES[0];
 const pfArr=a=>Array.isArray(a)?a:[];
@@ -138,7 +138,7 @@ function pfEvalsView(){
   const L=pfEvals(),old=pfPast();
   pfShow('evals',`${pfHead('Mes évaluations',L.length?L.length+' évaluation'+(L.length>1?'s':'')+' à venir. La prochaine : '+L[0].t+', '+pfIn(pfDn(L[0].date)):'Aucune évaluation notée.')}
   <button class="pf-go" onclick="pfNew('e')">➕ J’ajoute une évaluation</button>
-  ${L.map(e=>{const k=pfDn(e.date)-dayNum();return `<button class="pf-row" onclick="pfEval('${e.id}')"><span class="i">${pfSubj(e.subj).icon}</span><span class="x"><b>${esc(e.t)}</b><small>${pfDate(pfDn(e.date))}<br>${pfArr(e.done).length} séance${pfArr(e.done).length>1?'s':''} faite${pfArr(e.done).length>1?'s':''}</small></span><span class="pf-tag ${k<=3?'near':''}">${pfIn(pfDn(e.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Dès que le prof annonce une date, je la note ici. Les séances de préparation se placent toutes seules.</p></div>'}
+  ${L.map(e=>{const k=pfDn(e.date)-dayNum();return `<button class="pf-row" style="--c:${pfSubj(e.subj).c}" onclick="pfEval('${e.id}')"><span class="i">${pfSubj(e.subj).icon}</span><span class="x"><b>${esc(e.t)}</b><small>${pfDate(pfDn(e.date))}<br>${pfArr(e.done).length} séance${pfArr(e.done).length>1?'s':''} faite${pfArr(e.done).length>1?'s':''}</small></span><span class="pf-tag ${k<=3?'near':''}">${pfIn(pfDn(e.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Dès que le prof annonce une date, je la note ici. Les séances de préparation se placent toutes seules.</p></div>'}
   ${old.length?`<details class="pf-det"><summary>Évaluations passées (${old.length})</summary>${old.map(e=>`<button class="pf-row" onclick="pfResult('${e.id}')"><span class="i">${pfSubj(e.subj).icon}</span><span class="x"><b>${esc(e.t)}</b><small>${e.res?esc((PF_FEEL.find(f=>f[0]===e.res.feel)||['','',''])[2]+(e.res.note?' · '+e.res.note:'')):'À compléter'}</small></span></button>`).join('')}</details>`:''}`);
 }
 function pfEval(id){
@@ -206,7 +206,7 @@ function pfWiz(){
   const st=pfSteps(),f=st[W.step],v=W.v,t=dayNum(),ev=W.k==='e';
   let q,h;
   const nx=`<button class="pf-go" onclick="pfWizNext()">Suivant ➡</button>`;
-  if(f==='subj'){q='Quelle matière ?';h=`<div class="pf-ch">${PF_SUBJ().map(s=>`<button aria-pressed="${v.subj===s.id}" onclick="W.v.subj='${s.id}';W.v.seqs=[];pfWizNext()">${s.icon} ${s.name}</button>`).join('')}</div>`}
+  if(f==='subj'){q='Quelle matière ?';h=`<div class="pf-ch">${PF_SUBJ().map(s=>`<button style="--c:${s.c}" aria-pressed="${v.subj===s.id}" onclick="W.v.subj='${s.id}';W.v.seqs=[];pfWizNext()">${s.icon} ${s.name}</button>`).join('')}</div>`}
   if(f==='type'){q='C’est quoi ?';h=`<div class="pf-ch">${PF_TYPES.map(x=>`<button onclick="W.v.type='${x[0]}';pfWizNext()">${x[1]} ${x[2]}</button>`).join('')}</div>`}
   if(f==='kind'){q='C’est quoi ?';h=`<div class="pf-ch one">${PF_KINDS.map(x=>`<button onclick="W.v.kind='${x[0]}';pfWizNext()">${x[1]} ${x[2]}</button>`).join('')}</div>`}
   if(f==='t'){q=ev?'Sur quoi ?':'Quel travail ?';h=`<input class="pf-in" id="pf-t" maxlength="80" autocomplete="off" aria-label="${q}" placeholder="${ev?'Ex. : les pourcentages':'Ex. : exercice 3 page 12'}" value="${esc(v.t)}" onkeydown="if(event.key==='Enter')pfWizNext()">${nx}`}
@@ -237,7 +237,7 @@ function pfTasksView(){
   const L=pfTasks();
   pfShow('tasks',`${pfHead('Mes devoirs',L.length?L.length+' à faire. Le premier : '+L[0].t:'Aucun devoir noté.')}
   <button class="pf-go" onclick="pfNew('t')">➕ J’ajoute un devoir</button>
-  ${L.map(x=>{const s=pfArr(x.steps),n=s.filter(y=>y.d).length,k=pfDn(x.date)-dayNum();return `<button class="pf-row" onclick="pfTask('${x.id}')"><span class="i">${pfSubj(x.subj).icon}</span><span class="x"><b>${esc(x.t)}</b><small>${n} étape${n>1?'s':''} sur ${s.length}</small></span><span class="pf-tag ${k<=1?'near':''}">${k<0?'à finir':pfIn(pfDn(x.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Je note le devoir. Il est découpé en 3 petites étapes, et j’en vois une à la fois.</p></div>'}`);
+  ${L.map(x=>{const s=pfArr(x.steps),n=s.filter(y=>y.d).length,k=pfDn(x.date)-dayNum();return `<button class="pf-row" style="--c:${pfSubj(x.subj).c}" onclick="pfTask('${x.id}')"><span class="i">${pfSubj(x.subj).icon}</span><span class="x"><b>${esc(x.t)}</b><small>${n} étape${n>1?'s':''} sur ${s.length}</small></span><span class="pf-tag ${k<=1?'near':''}">${k<0?'à finir':pfIn(pfDn(x.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Je note le devoir. Il est découpé en 3 petites étapes, et j’en vois une à la fois.</p></div>'}`);
 }
 function pfTask(id){
   const x=PD.t[id];if(!x||x.del||x.fin!=null){pfTasksView();return}
@@ -356,7 +356,7 @@ function pfTrain(){
   const n=buildMission().length,done=S.mission&&S.mission.day===dayNum();
   pfShow('train',`${pfHead('M’entraîner','M’entraîner. Je choisis une matière.')}
   ${!done&&n?`<button class="pf-go" onclick="startMission()">▶ Ma mission : ${n} questions</button>`:''}
-  <div class="pf-ch">${BLOCS.map(b=>`<button onclick="openBloc('${b.id}')">${b.icon} ${b.name}</button>`).join('')}</div>
+  <div class="pf-ch">${BLOCS.map(b=>`<button style="--c:${b.c}" onclick="openBloc('${b.id}')">${b.icon} ${b.name}</button>`).join('')}</div>
   <button class="pf-b soft" onclick="glossaire()">📖 Mots du métier</button>
   <button class="pf-b soft" onclick="showFull()">➕ Parcours, carte, calendrier et le reste</button>`);
 }

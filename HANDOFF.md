@@ -91,6 +91,8 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
   finishMission, setView et updBar. Le moteur de jeu et tous les contenus restent dans index.html.
 - Modules : Aujourd'hui (2 choses au plus), Évaluations (séances à J-10, J-6, J-3, J-1), Devoirs (3 étapes),
   M'entraîner, Je bloque, Réussites, Parents et profs. Études : accompagnement/etudes.html.
+- lecture.js : bouton Aa (lettres espacées, syllabes en couleurs, fond, écran calme actif d'office). Les syllabes sont
+  colorées par un MutationObserver sur #app ; anglais, sigles et textes clairs exclus.
 - Données : clé cap-plateforme-v1. Chaque champ est daté (f) ; fusion champ par champ avec l'action agenda
   de api/suivi.js quand l'appareil a déjà ouvert l'espace de suivi (lien et code).
 - L'ancien accueil complet reste accessible : M'entraîner > « Parcours, carte, calendrier et le reste ».
