@@ -86,6 +86,16 @@ car Windows n'affiche pas les emojis drapeaux ; éviter 🇫🇷 et 🇪🇺 en 
 3. Pousser la branche prototype-suivi → déploiement de preview ; y lancer dev/test-suivi.js puis essayer à l'écran.
 4. Fusion dans main seulement après accord explicite du propriétaire.
 
+## Plateforme d'étude (branche plateforme, 23/12, pas en production)
+- plateforme.js + plateforme.css, chargés après index.html : ils remplacent l'accueil et enveloppent home, finish,
+  finishMission, setView et updBar. Le moteur de jeu et tous les contenus restent dans index.html.
+- Modules : Aujourd'hui (2 choses au plus), Évaluations (séances à J-10, J-6, J-3, J-1), Devoirs (3 étapes),
+  M'entraîner, Je bloque, Réussites, Parents et profs. Études : accompagnement/etudes.html.
+- Données : clé cap-plateforme-v1. Chaque champ est daté (f) ; fusion champ par champ avec l'action agenda
+  de api/suivi.js quand l'appareil a déjà ouvert l'espace de suivi (lien et code).
+- L'ancien accueil complet reste accessible : M'entraîner > « Parcours, carte, calendrier et le reste ».
+- Piège : index.html déclare beaucoup de noms globaux courts (P, S, T, R…) ; préfixer par pf.
+
 ## Limites connues, non testées
 - Rien n'a été testé sur un vrai téléphone (clavier mobile, pincement, survol souris).
 - Les textes (fiches, glossaire, schémas, objectifs) ont été rédigés avec l'aide d'une IA et n'ont pas été

@@ -63,6 +63,25 @@ function nextCycle(f) {
   return n;
 }
 
+// Agenda (évaluations et devoirs) : fusion champ par champ, le plus récent gagne. Seuls les champs connus sont gardés.
+const AG = { e: ['t', 'subj', 'type', 'date', 'seqs', 'cards', 'cb', 'done', 'conf', 'res', 'made', 'del'], t: ['t', 'subj', 'date', 'steps', 'when', 'fin', 'made', 'del'] };
+function mergeAgenda(base, inc) {
+  const max = Date.now() + 5 * 60000; // une horloge en avance ne doit pas bloquer les autres appareils
+  for (const k of ['e', 't']) {
+    base[k] = base[k] || {};
+    for (const x of Object.values((inc && inc[k]) || {}).slice(0, 500)) {
+      if (!x || typeof x !== 'object' || !/^[a-z0-9]{10}$/.test(x.id) || !x.f || typeof x.f !== 'object') continue;
+      const it = base[k][x.id] || (base[k][x.id] = { id: x.id, f: {} });
+      for (const f of AG[k]) {
+        const at = Math.min(+x.f[f] || 0, max);
+        if (at > (it.f[f] || 0) && JSON.stringify(x[f] === undefined ? null : x[f]).length < 30000) { it[f] = x[f]; it.f[f] = at; }
+      }
+    }
+  }
+  if (JSON.stringify(base).length > 900000) throw new Err(413, 'Agenda trop volumineux.');
+  return base;
+}
+
 async function handle(a, q, body, code) {
   if (a === 'create') {
     // En ligne, la création demande la clé d'administration (variable SUIVI_ADMIN_KEY). En local, elle est libre.
@@ -85,6 +104,16 @@ async function handle(a, q, body, code) {
   const canEdit = role === 'ref' || role === 'ens';
 
   if (a === 'login') return { role, roleLabel: ROLES[role], prenom: esp.prenom };
+
+  if (a === 'agenda') {
+    const key = 'agenda:' + id;
+    return store.withLock(key, async () => {
+      const old = (await store.get(key)) || {}, was = JSON.stringify(old);
+      const m = mergeAgenda(old, body);
+      if (JSON.stringify(m) !== was) await store.set(key, m);
+      return m;
+    });
+  }
 
   if (a === 'list') {
     const out = [];

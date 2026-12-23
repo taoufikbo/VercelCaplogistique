@@ -1,0 +1,59 @@
+/* Plateforme d'étude : écrans « Aujourd'hui, Évaluations, Devoirs, M'entraîner, Réussites ».
+   Toutes les classes commencent par pf- pour ne pas heurter celles d'index.html. */
+body.pf #side,body.pf #menu,body.pf #hinfo,body.pf #tot,body.pf #hsuivi,body.pf #b-fx,body.pf #b-slow{display:none!important}
+body.pf-focus #side,body.pf-focus #menu,body.pf-focus #hinfo,body.pf-focus #tot,body.pf-focus #hsuivi,body.pf-focus #b-fx,body.pf-focus #b-slow{display:none!important}
+body.pf main{max-width:640px}
+body.pf-tabs main{padding-bottom:120px}
+#pf-help{margin-left:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--yel);color:var(--ink);font-weight:700;font-size:17px;white-space:nowrap}
+body:not(.pf):not(.pf-focus) #pf-help{margin-left:0}
+#pf-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:#fff;border-top:3px solid var(--ink);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#pf-tabs[hidden]{display:none}
+#pf-tabs button{flex:1;max-width:150px;min-width:0;min-height:60px;border-radius:12px;font-size:13px;line-height:1.2;font-weight:700;color:#4a5160;padding:4px 1px}
+#pf-tabs button span{display:block;font-size:24px;line-height:1.25}
+#pf-tabs button[aria-current=page]{background:var(--yel);color:var(--ink)}
+.pf-h{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.pf-h h1{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font-size:26px;line-height:1.25}
+.pf-c{background:#fff;border:3px solid #cfd3da;border-radius:18px;padding:16px;margin:0 0 14px}
+.pf-c.now{border:4px solid var(--grn);box-shadow:0 5px 0 var(--grn);text-align:center}
+.pf-c.ok{border-color:var(--grn);background:#EAF5F0;text-align:center}
+.pf-c.lock{border-style:dashed;background:transparent;text-align:center;color:#4a5160}
+.pf-lb{display:block;font-weight:700;font-size:17px;color:#4a5160}
+.pf-ic{display:block;font-size:46px;line-height:1.25}
+.pf-c b.t{display:block;font-size:23px;line-height:1.3;overflow-wrap:anywhere}
+.pf-s{font-size:16px;color:#4a5160;margin:4px 0 0}
+.pf-go,.pf-b{display:block;width:100%;min-height:56px;border-radius:16px;font-weight:700;font-size:19px;padding:10px 16px;margin:0 0 12px;text-align:center;text-decoration:none;color:inherit}
+.pf-go{background:var(--grn);color:#fff;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);font-size:22px;min-height:66px}
+.pf-b{background:#fff;border:3px solid var(--ink)}
+.pf-b.soft{border-color:#9aa0ab;font-size:17px;min-height:48px;background:transparent}
+.pf-go:disabled{background:#c9ccd3;border-color:#9aa0ab;box-shadow:none;color:#4a5160}
+.pf-ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:0 0 14px}
+.pf-ch.one{grid-template-columns:1fr}
+.pf-ch button{min-height:62px;border-radius:14px;background:#fff;border:3px solid #cfd3da;font-weight:700;font-size:17px;line-height:1.25;padding:8px 10px}
+.pf-ch button[aria-pressed=true]{border-color:var(--grn);background:#EAF5F0}
+.pf-ch.one button{text-align:left;padding:10px 14px}
+.pf-in{font:inherit;font-size:19px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:3px solid #9aa0ab;background:#fff;color:inherit;margin:0 0 12px}
+.pf-in:focus{outline:4px solid var(--blu);outline-offset:1px}
+.pf-q{font-size:23px;font-weight:700;line-height:1.35;margin:0;flex:1;overflow-wrap:anywhere}
+.pf-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:3px solid #cfd3da;border-radius:16px;padding:12px 14px;margin:0 0 10px;min-height:72px}
+.pf-row .i{font-size:30px;line-height:1.2}
+.pf-row .x{flex:1;min-width:0;overflow-wrap:anywhere}
+.pf-row .x b{display:block;line-height:1.3}
+.pf-row .x small{display:block;font-size:15px;color:#4a5160}
+.pf-tag{font-size:15px;font-weight:700;border-radius:10px;padding:4px 9px;background:#E1ECFB;white-space:nowrap}
+.pf-tag.near{background:var(--yel)}
+.pf-dots{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:0;list-style:none}
+.pf-dots li{flex:1;min-width:74px;text-align:center;font-size:14px;border-radius:12px;padding:8px 4px;background:#F1F2F5;line-height:1.3}
+.pf-dots li b{display:block;font-size:20px}
+.pf-dots li.d{background:#D9EFE5}.pf-dots li.n{background:var(--yel)}
+.pf-pr{height:10px;border-radius:5px;background:#dfe2e8;overflow:hidden;margin:0 0 16px}
+.pf-pr i{display:block;height:100%;background:var(--grn)}
+.pf-tm{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 14px;font-size:17px}
+.pf-pie{width:58px;height:58px;border-radius:50%;border:3px solid var(--ink);background:conic-gradient(var(--blu) var(--p,100%),#fff 0)}
+.pf-det{margin:18px 0 0}
+.pf-det summary{min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;font-size:17px}
+.pf-say{background:#E1ECFB;border-radius:14px;padding:14px;font-size:19px;margin:0 0 12px}
+.pf-n{font-size:44px;font-weight:700;line-height:1.1;color:var(--grn)}
+body.pf-focus .mt{display:none}
+body.hc .pf-c,body.hc .pf-row,body.hc .pf-ch button{border-color:#000}
+@media (max-width:480px){#pf-tabs button{font-family:Arial,sans-serif;font-size:12px}}
+@media (max-width:380px){#pf-tabs button{font-size:11px}.pf-h h1{font-size:23px}}
