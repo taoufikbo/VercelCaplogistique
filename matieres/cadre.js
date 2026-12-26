@@ -22,18 +22,30 @@ addEventListener('popstate',mRoute);
 /* ---------- accueil ---------- */
 const mNext=id=>pfEvals().map(e=>({k:'e',x:e})).concat(pfTasks().map(t=>({k:'t',x:t}))).filter(o=>pfSubj(o.x.subj).id===id).sort((a,b)=>pfDn(a.x.date)-pfDn(b.x.date));
 function mHome(){
-  mPush('');
+  mPush('');pfFrom=null;
   pfShow('home',`<h1 class="mh1">Je choisis</h1><div class="msq">${MAT.map(m=>{const n=mNext(m.id)[0],k=n&&pfDn(n.x.date)-dayNum();
     return `<button style="--c:${m.c}" onclick="mSubj('${m.id}')"><span class="i" aria-hidden="true">${m.icon}</span><b>${m.name}</b>${n&&k<=7?`<small>${n.k==='e'?'📅':'🎒'} ${k<0?'à finir':pfIn(pfDn(n.x.date))}</small>`:''}</button>`}).join('')}</div>`);
 }
 
 /* ---------- page d'une matière ---------- */
+// ce qui est fini dans cette matière : devoirs, évaluations passées, ateliers
+function mDone(m){
+  const mine=x=>pfSubj(x.subj).id===m.id;
+  return pfList('t').filter(x=>x.fin!=null&&mine(x)).map(x=>({d:x.fin,i:'🎒',t:x.t,s:'Devoir fini'}))
+   .concat(pfPast().filter(e=>e.res&&mine(e)).map(e=>({d:pfDn(e.date),i:'📅',t:e.t,id:e.id,s:[(PF_FEEL.find(f=>f[0]===e.res.feel)||[])[2],e.res.note,e.res.nx!=null&&'La prochaine fois : '+PF_NEXTT[e.res.nx]].filter(Boolean).join(' · ')})))
+   .concat(PD.log.filter(x=>x.t.startsWith(m.name+' : ')).map(x=>({d:x.d,i:x.i,t:x.t.slice(m.name.length+3),s:'Atelier'})))
+   .sort((a,b)=>b.d-a.d).slice(0,8);
+}
 function mSubj(id){
-  const m=mGet(id),n=mNext(id)[0];mPush(m.slug);
+  const m=mGet(id),N=mNext(id),ask=pfPast().filter(e=>!e.res&&pfSubj(e.subj).id===id),D=mDone(m);mPush(m.slug);pfFrom=id;
   pfShow('mat',`<div class="mhd" style="--c:${m.c}"><button class="back" onclick="mHome()" aria-label="Retour aux matières">⬅️</button><span class="i" aria-hidden="true">${m.icon}</span><h1>${m.name}</h1></div>
-  ${n?`<button class="pf-row" style="--c:${m.c}" onclick="${n.k==='e'?'pfEval':'pfTask'}('${n.x.id}')"><span class="i">${n.k==='e'?'📅':'🎒'}</span><span class="x"><b>${esc(n.x.t)}</b><small>${pfIn(pfDn(n.x.date))}</small></span><span class="pf-tag">${n.k==='e'?'Je prépare':'Je fais'}</span></button>`:''}
+  ${ask.map(e=>`<button class="pf-row" style="--c:${m.c}" onclick="pfResult('${e.id}')"><span class="i">💬</span><span class="x"><b>${esc(e.t)}</b><small>C’est passé. Ça a été comment ?</small></span></button>`).join('')}
+  ${N.map(n=>{const k=pfDn(n.x.date)-dayNum(),e=n.k==='e';return `<button class="pf-row" style="--c:${m.c}" onclick="${e?'pfEval':'pfTask'}('${n.x.id}')"><span class="i">${e?'📅':'🎒'}</span><span class="x"><b>${esc(n.x.t)}</b><small>${e?pfType(n.x.type)[2]:'Devoir'} · ${k<0?'à finir':pfIn(pfDn(n.x.date))}</small></span><span class="pf-tag ${k<=2?'near':''}">${e?'Je prépare':'Je fais'}</span></button>`}).join('')}
+  <div class="pf-ch madd"><button onclick="pfNew('t','${id}')">➕ 🎒 Un devoir</button><button onclick="pfNew('e','${id}')">➕ 📅 Une évaluation</button></div>
+  <h2 class="mh2">Je m’entraîne</h2>
   <div class="mats" style="--c:${m.c}">${(ATS[id]||[]).map(a=>`<button onclick="mxStart('${id}','${a.id}')"><span class="i" aria-hidden="true">${a.icon}</span><span><b>${a.name}</b><small>${a.sub}</small></span></button>`).join('')}</div>
-  <details class="pf-det"><summary>📘 Mes cours et mes jeux</summary>${m.seqs.map(seqById).map(s=>`<button class="pf-row" style="--c:${m.c}" onclick="mSeq('${s.id}')"><span class="i">${s.icon}</span><span class="x"><b>${s.name}</b></span></button>`).join('')}</details>`,{again:()=>mSubj(id)});
+  <details class="pf-det"><summary>📘 Mes cours et mes jeux</summary>${m.seqs.map(seqById).map(s=>`<button class="pf-row" style="--c:${m.c}" onclick="mSeq('${s.id}')"><span class="i">${s.icon}</span><span class="x"><b>${s.name}</b></span></button>`).join('')}</details>
+  ${D.length?`<details class="pf-det"><summary>✅ Déjà fait</summary>${D.map(x=>{const h=`<span class="i">${esc(x.i)}</span><span class="x"><b>${esc(x.t)}</b><small>${pfShort(x.d)} · ${esc(x.s)}</small></span>`;return x.id?`<button class="pf-row" onclick="pfResult('${x.id}')">${h}</button>`:`<div class="pf-row">${h}</div>`}).join('')}</details>`:''}`,{again:()=>mSubj(id)});
   if(id==='ang')ctx.bid='ang';
 }
 const mSeq=sid=>openSeq(allSeqs().find(x=>x.sq.id===sid).b.id,sid);
@@ -43,7 +55,7 @@ openBloc=function(bid){const m=MAT.find(x=>x.seqs.includes(mLast)&&findBloc(bid)
 
 /* ---------- agenda : le transverse ---------- */
 function mAgenda(){
-  mPush('agenda');
+  mPush('agenda');pfFrom=null;
   const t=dayNum(),due=pfEvals().filter(pfDue),L=pfEvals().map(x=>({k:'e',x})).concat(pfTasks().map(x=>({k:'t',x}))).sort((a,b)=>pfDn(a.x.date)-pfDn(b.x.date)),old=pfPast(),ask=old.filter(e=>!e.res);
   pfShow('agenda',`${pfHead('Mon agenda',L.length?'Le prochain : '+L[0].x.t+', '+pfIn(pfDn(L[0].x.date)):'Rien de noté.')}
   <div class="pf-ch"><button onclick="pfNew('e')">➕ 📅 Une évaluation</button><button onclick="pfNew('t')">➕ 🎒 Un devoir</button></div>

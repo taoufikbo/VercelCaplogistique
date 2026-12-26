@@ -57,3 +57,6 @@ body.pf-sp .mxbar button,body.pf-sp .mxwk button{letter-spacing:0;word-spacing:0
 /* téléphone : les 8 matières visibles sans défiler */
 @media (max-width:699px){.mh1{margin:0 0 8px;font-size:21px}.msq{gap:10px}.msq button{aspect-ratio:auto;height:max(104px,calc((100dvh - 262px)/4));gap:2px}.msq .i{font-size:42px}.msq b{font-size:17px}
 .pf-row{flex-wrap:wrap}.pf-row .x{flex:1 1 170px}.pf-row .pf-tag{margin-left:auto}}
+/* agenda dans la matière */
+.madd{margin:0 0 6px}.madd button{min-height:52px}
+.mh2{font-size:20px;margin:14px 0 10px}

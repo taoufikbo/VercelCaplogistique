@@ -122,3 +122,4 @@ Commence par : git fetch, lire git log, vérifier que le site répond, puis dema
 - Un fichier par matière (`matieres/maths.js`…). Un atelier = `AT('mat',{id,icon,name,sub,make(i)})`, 3 tâches de plus en plus libres. Une erreur : un indice. Deux erreurs : la réponse est montrée.
 - La liste des matières et leurs cours est dans `MAT` (plateforme.js). `MAT_OLD` reprend les évaluations déjà notées avec les anciens identifiants.
 - Transverse (plateforme.js) : agenda, séances de préparation, devoirs, « Je bloque », réussites, parents et profs. Ancien accueil complet : Agenda > Plus > Parents et profs.
+- Page d'une matière : ses devoirs et évaluations en haut, ajout direct (`pfNew('t','mat')`), ateliers, cours, puis « Déjà fait ». `pfFrom` garde la matière d'où l'on vient pour y revenir. Mêmes données que l'agenda général.

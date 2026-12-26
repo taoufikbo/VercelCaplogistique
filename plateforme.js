@@ -83,7 +83,7 @@ function pfChrome(){
   b.toggle('pf',!!v);b.toggle('pf-focus',foc);
   const tabs=!foc;b.toggle('pf-tabs',tabs);
   const n=$('pf-tabs');n.hidden=!tabs;
-  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(PF_AG.includes(v)?'agenda':'home')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('')+`<a href="${ficheUrl()}"><span aria-hidden="true">📋</span>Suivi</a>`;
+  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(PF_AG.includes(v)&&!(pfFrom&&['evals','tasks'].includes(v))?'agenda':'home')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('')+`<a href="${ficheUrl()}"><span aria-hidden="true">📋</span>Suivi</a>`;
   $('pf-help').hidden=ctx.pf==='help';
 }
 function pfShow(v,html,o){
@@ -127,7 +127,7 @@ function pfDel(k,id){
   const it=PD[k][id];
   pfShow(k==='e'?'evals':'tasks',`${pfHead('Supprimer ?')}<div class="pf-c"><b>${esc(it.t)}</b></div>
   <button class="pf-go" onclick="${k==='e'?`pfEval('${id}')`:`pfTask('${id}')`}">Non, je garde</button>
-  <button class="pf-b soft" onclick="pfSet('${k}','${id}',{del:true});pfGo('${k==='e'?'evals':'tasks'}')">Oui, supprimer</button>`);
+  <button class="pf-b soft" onclick="pfSet('${k}','${id}',{del:true});pfEvalsView()">Oui, supprimer</button>`);
 }
 // cartes personnelles : la matière de n'importe quel cours, même absent du site
 function pfCards(id){
@@ -158,7 +158,8 @@ function pfRes(id,v,quiet){pfSet('e',id,{res:Object.assign({},PD.e[id].res,v)});
 
 /* ---------- ajout : une question par écran ---------- */
 let W=null;
-function pfNew(k){W={k,step:0,v:{subj:null,t:'',date:null,type:'ctrl',seqs:[],kind:null}};pfWiz()}
+// ouvert depuis une matière : on ne redemande pas laquelle, et on y revient à la fin
+function pfNew(k,subj){W={k,pre:!!subj,step:0,v:{subj:subj||null,t:'',date:null,type:'ctrl',seqs:[],kind:null}};pfWiz()}
 function pfEdit(id,field){const e=PD.e[id];W={k:'e',edit:id,only:field,step:0,v:{subj:e.subj,date:e.date,seqs:pfArr(e.seqs).slice(),t:e.t,type:e.type}};pfWiz()}
 const PF_KINDS=[
  ['exo','✏️','Un exercice',['Je lis la consigne','Je fais la première question','Je fais la suite']],
@@ -167,8 +168,9 @@ const PF_KINDS=[
  ['papier','📎','Un papier à rendre',['Je trouve le papier','Je le remplis ou je le fais signer','Je le mets dans mon sac']]];
 function pfSteps(){
   if(W.only)return [W.only];
-  if(W.k==='t')return ['subj','kind','t','date'];
-  return ['subj','type','t','date'].concat(W.v.subj&&W.v.subj!=='aut'?['seqs']:[]);
+  const a=W.pre?[]:['subj'];
+  if(W.k==='t')return a.concat('kind','t','date');
+  return a.concat('type','t','date',W.v.subj&&W.v.subj!=='aut'?['seqs']:[]);
 }
 function pfWiz(){
   const st=pfSteps(),f=st[W.step],v=W.v,t=dayNum(),ev=W.k==='e';
@@ -187,7 +189,7 @@ function pfWiz(){
   if(f==='t')$('pf-t').focus();
 }
 function pfTogSeq(id){const a=W.v.seqs,i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);pfWiz()}
-function pfWizBack(){if(W.step===0){if(W.edit)pfEval(W.edit);else pfGo(W.k==='e'?'evals':'tasks');return}W.step--;pfWiz()}
+function pfWizBack(){if(W.step===0){if(W.edit)pfEval(W.edit);else pfEvalsView();return}W.step--;pfWiz()}
 function pfWizNext(chip){
   const f=pfSteps()[W.step],v=W.v;
   if(f==='t'){v.t=$('pf-t').value.trim();if(!v.t)v.t=pfSubj(v.subj).name}
@@ -201,7 +203,9 @@ function pfWizNext(chip){
 }
 
 /* ---------- 3. Devoirs ---------- */
-const pfEvalsView=()=>mAgenda(),pfTasksView=()=>mAgenda();
+let pfFrom=null; // matière d'où l'on vient, sinon null (agenda)
+const pfEvalsView=()=>pfFrom?mSubj(pfFrom):mAgenda(),pfTasksView=pfEvalsView;
+const pfLeave=()=>pfFrom?mSubj(pfFrom):home();
 function pfTask(id){
   const x=PD.t[id];if(!x||x.del||x.fin!=null){pfTasksView();return}
   pfShow('tasks',`${pfHead(esc(x.t),x.t+'. '+pfIn(pfDn(x.date)),'pfTasksView()')}
@@ -224,7 +228,7 @@ let R0=null;
 const PF_SETUP=['📵 Mon téléphone est loin','✏️ Mon matériel est sorti','🪑 Je suis bien installé'];
 function pfReady(k,id){
   R0={k,id};if(PD.setup===dayNum()){pfStart();return}
-  pfShow('ready',`${pfHead('Je m’installe','Je m’installe. '+PF_SETUP.join('. '),'home()')}
+  pfShow('ready',`${pfHead('Je m’installe','Je m’installe. '+PF_SETUP.join('. '),'pfLeave()')}
   <div class="pf-ch one">${PF_SETUP.map(s=>`<button aria-pressed="false" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')">${s}</button>`).join('')}</div>
   <button class="pf-go" onclick="PD.setup=dayNum();pfSave();pfStart()">▶ C’est parti</button>`,{focus:true,again:()=>pfReady(k,id)});
 }
@@ -282,7 +286,7 @@ function pfEnd(){
   const nx=pfNext(e),msg='Séance faite. '+R0.ok+' bonnes réponses du premier coup sur '+R0.tot+'.';
   pfShow('ready',`${pfHead('Séance faite ✔',msg)}
   <div class="pf-c ok"><span class="pf-n">${R0.ok} sur ${R0.tot}</span><p class="pf-s">du premier coup.${R0.ok<R0.tot?' Le reste reviendra.':''}${nx&&nx>dayNum()?' Prochaine séance : '+pfDate(nx)+'.':''}</p></div>
-  <p class="pf-lb">Je me sens prêt ?</p><div class="pf-ch">${[['non','Pas encore'],['presque','Presque'],['oui','Oui']].map(c=>`<button onclick="pfSet('e','${R0.id}',{conf:'${c[0]}'});home()">${c[1]}</button>`).join('')}</div>`,{focus:true,again:()=>home()});
+  <p class="pf-lb">Je me sens prêt ?</p><div class="pf-ch">${[['non','Pas encore'],['presque','Presque'],['oui','Oui']].map(c=>`<button onclick="pfSet('e','${R0.id}',{conf:'${c[0]}'});pfLeave()">${c[1]}</button>`).join('')}</div>`,{focus:true,again:()=>pfLeave()});
   beepOk();if(S.auto)say(msg);
 }
 function pfStep(){
@@ -301,9 +305,9 @@ function pfCheck(){
   <div class="pf-ch one">${PF_CHECK.map(s=>`<button aria-pressed="false" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');$('pf-fin').disabled=!!document.querySelector('.pf-ch [aria-pressed=false]')">${s}</button>`).join('')}</div>
   <button class="pf-go" id="pf-fin" disabled onclick="pfFin()">✔ Mon devoir est fini</button>`,{focus:true,timer:true,again:pfCheck});
 }
-function pfFin(){const x=PD.t[R0.id];pfStopTimer();if(x.fin==null){pfSet('t',R0.id,{fin:dayNum()});pfDone(x.t,'🎒')}fanfare();home()}
+function pfFin(){const x=PD.t[R0.id];pfStopTimer();if(x.fin==null){pfSet('t',R0.id,{fin:dayNum()});pfDone(x.t,'🎒')}fanfare();pfLeave()}
 function pfStop(){
-  pfShow('ready',`${pfHead('On s’arrête là ?')}<div class="pf-c">Ce qui est fait reste fait.</div><button class="pf-go" onclick="pfResume()">▶ Je continue</button><button class="pf-b" onclick="home()">Je reprends plus tard</button>`,{focus:true,timer:true});
+  pfShow('ready',`${pfHead('On s’arrête là ?')}<div class="pf-c">Ce qui est fait reste fait.</div><button class="pf-go" onclick="pfResume()">▶ Je continue</button><button class="pf-b" onclick="pfLeave()">Je reprends plus tard</button>`,{focus:true,timer:true});
 }
 function pfResume(){if(R0.k==='t')pfStep();else if(R0.sheet&&R0.si<R0.sheet.slides.length)pfSheet();else pfCard()}
 // temps visible, sans alarme
@@ -391,7 +395,7 @@ async function pfSync(){
   }catch(e){SY.err='Pas de liaison pour l’instant. Tout reste enregistré ici.'}
   SY.busy=false;if(SY.again){SY.again=false;pfPush()}
   // on ne redessine que les listes, jamais un écran de travail ou de saisie
-  if(ch&&!ctx.focus&&['home','agenda','evals','tasks'].includes(ctx.pf)&&!(document.activeElement&&document.activeElement.tagName==='INPUT')&&pfBack)pfBack();
+  if(ch&&!ctx.focus&&['home','mat','agenda','evals','tasks'].includes(ctx.pf)&&!(document.activeElement&&document.activeElement.tagName==='INPUT')&&pfBack)pfBack();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pfSync()});
 
