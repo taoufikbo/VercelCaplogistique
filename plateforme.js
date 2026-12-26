@@ -1,5 +1,5 @@
 /* Plateforme d'étude, posée au-dessus du moteur de révision d'index.html.
-   Modules : Aujourd'hui, Évaluations, Devoirs, M'entraîner, Je bloque, Réussites, Parents et profs.
+   Accueil = un carré par matière (matieres/) ; ici, le transverse : agenda, séances, Je bloque, réussites, parents et profs.
    Une seule consigne par écran. Rien n'est jamais perdu ni compté en négatif.
    Données : clé cap-plateforme-v1 (les étoiles et la mémoire des questions restent dans mouad-cap-ol-v2). */
 const PFK='cap-plateforme-v1';
@@ -26,8 +26,19 @@ const pfList=k=>Object.values(PD[k]).filter(x=>!x.del&&pfDn(x.date)!=null).sort(
 const pfEvals=()=>pfList('e').filter(e=>pfDn(e.date)>=dayNum());
 const pfPast=()=>pfList('e').filter(e=>pfDn(e.date)<dayNum()).reverse();
 const pfTasks=()=>pfList('t').filter(t=>t.fin==null);
-const PF_SUBJ=()=>BLOCS.map(b=>({id:b.id,icon:b.icon,name:b.name,c:b.c})).concat([{id:'aut',icon:'📚',name:'Autre',c:'#7A8190'}]);
-const pfSubj=id=>PF_SUBJ().find(s=>s.id===id)||{id:'aut',icon:'📚',name:'Autre',c:'#7A8190'};
+// Les matières de l'accueil. seqs = les cours d'index.html rangés dans chaque matière.
+const MAT=[
+ {id:'log',slug:'logistique',icon:'🏭',name:'Logistique',c:'#3F62A8',seqs:['rec0','rec1','rec2','rec3','cha1','cha2','cha3','cha4','exp1','exp2','exp3','exp4','exp5','exp6']},
+ {id:'mat',slug:'maths',icon:'🧮',name:'Maths et sciences',c:'#A8434A',seqs:['mat1','mat2','mat3','mat4']},
+ {id:'fra',slug:'francais',icon:'✍️',name:'Français',c:'#6B58B0',seqs:['fra1','fra2','fra3']},
+ {id:'his',slug:'histoire',icon:'🗺️',name:'Histoire-Géo',c:'#8A5A2B',seqs:['fra4','fra5']},
+ {id:'ang',slug:'anglais',icon:'🎧',name:'Anglais',c:'#0F766E',seqs:['ang1','ang2','ang3','ang4']},
+ {id:'pse',slug:'sante',icon:'🦺',name:'Santé et sécurité',c:'#85549B',seqs:['pse1','pse2','pse3','pse4','pse5']},
+ {id:'eps',slug:'sport',icon:'👟',name:'Sport',c:'#2F7488',seqs:['eps1','eps2','eps3']},
+ {id:'dro',slug:'droit',icon:'⚖️',name:'Droit du travail',c:'#46505F',seqs:['resp','duree']}];
+const MAT_OLD={rec:'log',cha:'log',exp:'log',droit:'dro'};
+const PF_SUBJ=()=>MAT.concat([{id:'aut',icon:'📚',name:'Autre',c:'#6A7180',seqs:[]}]);
+const pfSubj=id=>PF_SUBJ().find(s=>s.id===(MAT_OLD[id]||id))||PF_SUBJ().pop();
 const PF_TYPES=[['ctrl','📝','Contrôle'],['ccf','🎓','CCF (examen)'],['oral','🗣️','Oral'],['prat','📦','Pratique']];
 const pfType=id=>PF_TYPES.find(t=>t[0]===id)||PF_TYPES[0];
 const pfArr=a=>Array.isArray(a)?a:[];
@@ -49,20 +60,7 @@ function pfDue(e){
 }
 const pfNext=e=>pfDue(e)?dayNum():pfPlan(e).find(x=>x>dayNum());
 
-/* ---------- file du jour : 2 choses au maximum ---------- */
 function pfDay(){const t=dayNum();if(!PD.day||PD.day.d!==t)PD.day={d:t,done:[]};return PD.day}
-function pfQueue(){
-  const t=dayNum(),day=pfDay(),q=[];
-  const ev=pfEvals().find(pfDue);if(ev)q.push({k:'e',it:ev});
-  pfTasks().filter(x=>pfDn(x.date)<=t+2).forEach(x=>q.push({k:'t',it:x}));
-  let left=2-day.done.length;
-  if(!q.length&&!day.done.length){
-    const next=pfTasks()[0],mis=!(S.mission&&S.mission.day===t)&&buildMission().length;
-    if(next)q.push({k:'t',it:next});else if(mis)q.push({k:'m'});
-  }
-  // un devoir pour aujourd'hui ou demain reste affiché même après deux choses faites
-  return q.filter(x=>left-->0||(x.k==='t'&&pfDn(x.it.date)<=t+1));
-}
 function pfDone(label,icon){
   const t=dayNum();pfDay().done.push(label);
   PD.log.push({d:t,i:icon,t:label});if(PD.log.length>200)PD.log.shift();
@@ -72,56 +70,33 @@ function pfDone(label,icon){
 }
 
 /* ---------- cadre commun ---------- */
-const PF_TABS=[['today','☀️','Aujourd’hui'],['evals','📅','Évaluations'],['tasks','🎒','Devoirs'],['train','🎯','M’entraîner'],['wins','🏅','Réussites']];
+const PF_TABS=[['home','🏠','Matières'],['agenda','📅','Agenda']];
+const PF_AG=['agenda','evals','tasks','wins','adults'];
 let pfBack=null,pfTimer=null;
 (function(){
   const n=document.createElement('nav');n.id='pf-tabs';n.setAttribute('aria-label','Menu');document.body.appendChild(n);
   const h=document.createElement('button');h.id='pf-help';h.textContent='🖐️ Je bloque';h.onclick=()=>pfHelp(0);$('bar').appendChild(h);
 })();
-const pfGo=v=>({today:pfToday,evals:pfEvalsView,tasks:pfTasksView,train:pfTrain,wins:pfWins})[v]();
+const pfGo=v=>({home:mHome,today:mHome,train:mHome,agenda:mAgenda,evals:mAgenda,tasks:mAgenda,wins:pfWins})[v]();
 function pfChrome(){
   const v=ctx.pf,foc=!!(ctx.focus||(!v&&cur&&$('fb'))),b=document.body.classList;
   b.toggle('pf',!!v);b.toggle('pf-focus',foc);
   const tabs=!foc;b.toggle('pf-tabs',tabs);
   const n=$('pf-tabs');n.hidden=!tabs;
-  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(v||'train')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('');
+  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(PF_AG.includes(v)?'agenda':'home')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('');
   $('pf-help').hidden=ctx.pf==='help';
 }
 function pfShow(v,html,o){
   o=o||{};MT=null;mtTick();stopSay();stopAnim();if(!o.keep)window.scrollTo(0,0);
   if(!o.timer)pfStopTimer();
   cur=null;PARCCTX=null;ctx={bid:null,sid:null,pf:v,focus:!!o.focus};
-  if(!o.help)pfBack=o.again||(()=>pfGo(PF_TABS.some(t=>t[0]===v)?v:'today'));
+  if(!o.help)pfBack=o.again||(()=>v==='adults'?pfAdults():pfGo(['agenda','evals','tasks','wins'].includes(v)?v:'home'));
   app.innerHTML=html;updBar();
 }
 const pfHead=(t,sp,back)=>`<div class="pf-h">${back?`<button class="back" onclick="${back}" aria-label="Retour">⬅️</button>`:''}<h1>${t}</h1>${spk(sp||t)}</div>`;
 const _updBar=updBar;updBar=function(){_updBar();pfChrome()};
 
-/* ---------- 1. Aujourd'hui ---------- */
-let pfSaid=false;
-function pfItemCard(x){
-  if(x.k==='m')return {i:'📦',t:'Ma mission du jour',s:buildMission().length+' questions, environ 3 minutes',go:'startMission()'};
-  if(x.k==='e')return {i:pfSubj(x.it.subj).icon,t:'Je prépare : '+x.it.t,s:'10 minutes. L’évaluation est '+pfIn(pfDn(x.it.date))+'.',go:`pfReady('e','${x.it.id}')`};
-  const n=pfArr(x.it.steps).findIndex(s=>!s.d),st=x.it.steps[n];
-  return {i:'🎒',t:x.it.t,s:(st?'Je commence par : '+st.t+'. ':'')+'À rendre '+pfIn(pfDn(x.it.date))+'.',go:`pfReady('t','${x.it.id}')`};
-}
-function pfToday(){
-  const q=pfQueue(),done=pfDay().done.length||(S.mission&&S.mission.day===dayNum()?1:0),bn=S.rw.bonus,open=done&&!q.length&&bn&&bn.d===dayNum();
-  const c=q.length?pfItemCard(q[0]):null;
-  const msg=c?'D’abord : '+c.t+'. '+c.s:done?'Bravo, c’est fait pour aujourd’hui.':'Rien de prévu aujourd’hui.';
-  const res=pfPast().find(e=>!e.res);
-  const g=open?bonusHtml().replace(/<p><b>.*?<\/b><\/p>/,''):'';
-  pfShow('today',`
-  ${pfHead(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase()),msg)}
-  ${c?`<div class="pf-c now"><span class="pf-lb">D’abord</span><span class="pf-ic" aria-hidden="true">${c.i}</span><b class="t">${esc(c.t)}</b><p class="pf-s">${esc(c.s)}</p></div>
-  <button class="pf-go" onclick="${c.go}">▶ Commencer</button>
-  ${q.length>1?`<p class="pf-s" style="text-align:center;margin:0 0 14px">Encore ${q.length-1} après celle-ci.</p>`:''}`
-  :`<div class="pf-c ok"><span class="pf-ic" aria-hidden="true">${done?'✅':'🌿'}</span><b class="t">${done?'C’est fait pour aujourd’hui':'Rien de prévu aujourd’hui'}</b>${done?`<p class="pf-s">${esc(pfDay().done.join(' · ')||'Mission du jour')}</p>`:''}</div>`}
-  <div class="pf-c ${open?'':'lock'}" ${open?'style="text-align:center"':''}><span class="pf-lb">Ensuite</span><b class="t">🎮 ${open?'Je choisis mon jeu':'Un jeu au choix'}</b>${open?(g||'<p class="pf-s">Tous les jeux sont faits. À demain !</p>'):''}</div>
-  ${res?`<button class="pf-row" onclick="pfResult('${res.id}')"><span class="i">💬</span><span class="x"><b>${esc(res.t)}</b><small>C’est passé. Ça a été comment ?</small></span></button>`:''}
-  <details class="pf-det"><summary>📆 Ma semaine</summary>${pfWeek()}</details>`);
-  if(S.auto&&!pfSaid){pfSaid=true;setTimeout(()=>say(msg),400)}
-}
+/* ---------- agenda : ma semaine ---------- */
 function pfWeek(){
   const t=dayNum(),L=[];
   for(let n=t;n<t+7;n++){
@@ -134,13 +109,6 @@ function pfWeek(){
 }
 
 /* ---------- 2. Évaluations ---------- */
-function pfEvalsView(){
-  const L=pfEvals(),old=pfPast();
-  pfShow('evals',`${pfHead('Mes évaluations',L.length?L.length+' évaluation'+(L.length>1?'s':'')+' à venir. La prochaine : '+L[0].t+', '+pfIn(pfDn(L[0].date)):'Aucune évaluation notée.')}
-  <button class="pf-go" onclick="pfNew('e')">➕ J’ajoute une évaluation</button>
-  ${L.map(e=>{const k=pfDn(e.date)-dayNum();return `<button class="pf-row" style="--c:${pfSubj(e.subj).c}" onclick="pfEval('${e.id}')"><span class="i">${pfSubj(e.subj).icon}</span><span class="x"><b>${esc(e.t)}</b><small>${pfDate(pfDn(e.date))}<br>${pfArr(e.done).length} séance${pfArr(e.done).length>1?'s':''} faite${pfArr(e.done).length>1?'s':''}</small></span><span class="pf-tag ${k<=3?'near':''}">${pfIn(pfDn(e.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Dès que le prof annonce une date, je la note ici. Les séances de préparation se placent toutes seules.</p></div>'}
-  ${old.length?`<details class="pf-det"><summary>Évaluations passées (${old.length})</summary>${old.map(e=>`<button class="pf-row" onclick="pfResult('${e.id}')"><span class="i">${pfSubj(e.subj).icon}</span><span class="x"><b>${esc(e.t)}</b><small>${e.res?esc((PF_FEEL.find(f=>f[0]===e.res.feel)||['','',''])[2]+(e.res.note?' · '+e.res.note:'')):'À compléter'}</small></span></button>`).join('')}</details>`:''}`);
-}
 function pfEval(id){
   const e=PD.e[id];if(!e||e.del){pfEvalsView();return}
   if(pfDn(e.date)<dayNum()){pfResult(id);return}
@@ -214,7 +182,7 @@ function pfWiz(){
     const c=ev?[7,14,21]:[0,1,2,3];
     h=`<div class="pf-ch">${c.map(n=>`<button onclick="W.v.date='${pfIso(t+n)}';pfWizNext(1)">${n===0?'Aujourd’hui':n===1?'Demain':n===7?'Dans 1 semaine':n===14?'Dans 2 semaines':n===21?'Dans 3 semaines':pfDate(t+n).split(' ').slice(0,2).join(' ')}</button>`).join('')}</div>
     <label class="pf-lb" for="pf-d">Ou je choisis la date</label><input class="pf-in" type="date" id="pf-d" min="${pfIso(t)}" value="${v.date||''}">${nx}`}
-  if(f==='seqs'){const b=findBloc(v.subj);q='Quels cours du site ?';h=(b?`<div class="pf-ch one">${b.seqs.map(s=>`<button aria-pressed="${v.seqs.includes(s.id)}" onclick="pfTogSeq('${s.id}')">${s.icon} ${esc(s.name)}</button>`).join('')}</div>`:'<div class="pf-c">Cette matière n’a pas de cours sur le site. Mes cartes font le travail.</div>')+`<button class="pf-go" onclick="pfWizNext()">✔ ${v.seqs.length?'C’est bon':'Aucun, je ferai mes cartes'}</button>`}
+  if(f==='seqs'){const b={seqs:pfSubj(v.subj).seqs.map(seqById)};q='Quels cours du site ?';h=(b.seqs.length?`<div class="pf-ch one">${b.seqs.map(s=>`<button aria-pressed="${v.seqs.includes(s.id)}" onclick="pfTogSeq('${s.id}')">${s.icon} ${esc(s.name)}</button>`).join('')}</div>`:'<div class="pf-c">Cette matière n’a pas de cours sur le site. Mes cartes font le travail.</div>')+`<button class="pf-go" onclick="pfWizNext()">✔ ${v.seqs.length?'C’est bon':'Aucun, je ferai mes cartes'}</button>`}
   pfShow(ev?'evals':'tasks',`${pfHead(q,q,'pfWizBack()')}<div class="pf-pr" aria-hidden="true"><i style="width:${(W.step+1)/st.length*100}%"></i></div>${h}<p class="pf-s" id="pf-err" role="alert"></p>`,{focus:true,again:pfWiz,keep:f==='seqs'});
   if(f==='t')$('pf-t').focus();
 }
@@ -233,12 +201,7 @@ function pfWizNext(chip){
 }
 
 /* ---------- 3. Devoirs ---------- */
-function pfTasksView(){
-  const L=pfTasks();
-  pfShow('tasks',`${pfHead('Mes devoirs',L.length?L.length+' à faire. Le premier : '+L[0].t:'Aucun devoir noté.')}
-  <button class="pf-go" onclick="pfNew('t')">➕ J’ajoute un devoir</button>
-  ${L.map(x=>{const s=pfArr(x.steps),n=s.filter(y=>y.d).length,k=pfDn(x.date)-dayNum();return `<button class="pf-row" style="--c:${pfSubj(x.subj).c}" onclick="pfTask('${x.id}')"><span class="i">${pfSubj(x.subj).icon}</span><span class="x"><b>${esc(x.t)}</b><small>${n} étape${n>1?'s':''} sur ${s.length}</small></span><span class="pf-tag ${k<=1?'near':''}">${k<0?'à finir':pfIn(pfDn(x.date))}</span></button>`}).join('')||'<div class="pf-c"><p style="margin:0">Je note le devoir. Il est découpé en 3 petites étapes, et j’en vois une à la fois.</p></div>'}`);
-}
+const pfEvalsView=()=>mAgenda(),pfTasksView=()=>mAgenda();
 function pfTask(id){
   const x=PD.t[id];if(!x||x.del||x.fin!=null){pfTasksView();return}
   pfShow('tasks',`${pfHead(esc(x.t),x.t+'. '+pfIn(pfDn(x.date)),'pfTasksView()')}
@@ -351,15 +314,7 @@ const pfTmV=()=>{const s=Math.max(0,TM.min*60-(Date.now()-TM.t0)/1000);return {p
 const pfTm=()=>{if(!TM)pfStartTimer(10);const v=pfTmV();return `<div class="pf-tm"><span class="pf-pie" id="pf-pie" style="--p:${v.p}%" aria-hidden="true"></span><span id="pf-tmx">${v.t}</span></div>`};
 function pfTick(){const a=$('pf-pie');if(!TM||!a)return;const v=pfTmV();a.style.setProperty('--p',v.p+'%');$('pf-tmx').textContent=v.t}
 
-/* ---------- 4. M'entraîner : tout le contenu existant ---------- */
-function pfTrain(){
-  const n=buildMission().length,done=S.mission&&S.mission.day===dayNum();
-  pfShow('train',`${pfHead('M’entraîner','M’entraîner. Je choisis une matière.')}
-  ${!done&&n?`<button class="pf-go" onclick="startMission()">▶ Ma mission : ${n} questions</button>`:''}
-  <div class="pf-ch">${BLOCS.map(b=>`<button style="--c:${b.c}" onclick="openBloc('${b.id}')">${b.icon} ${b.name}</button>`).join('')}</div>
-  <button class="pf-b soft" onclick="glossaire()">📖 Mots du métier</button>
-  <button class="pf-b soft" onclick="showFull()">➕ Parcours, carte, calendrier et le reste</button>`);
-}
+
 
 /* ---------- 5. Je bloque : une aide à la fois, demander en dernier ---------- */
 const PF_HELP=[
@@ -369,7 +324,7 @@ const PF_HELP=[
  ['🙋','Je demande, avec une phrase précise','J’ai compris… Je bloque sur… Est-ce que tu peux me montrer un exemple ?']];
 function pfHelp(n){
   if(n===0&&ctx.pf!=='help'&&cur&&$('fb')&&!cur.pf){const c=cur,x=ctx;pfBack=()=>{cur=c;ctx=x;showQ()}}
-  else if(n===0&&ctx.pf!=='help'&&!ctx.pf&&!$('fb')){const x=ctx;pfBack=()=>{ctx=x;if(x.sid)openSeq(x.bid,x.sid);else if(x.bid)openBloc(x.bid);else pfTrain()}}
+  else if(n===0&&ctx.pf!=='help'&&!ctx.pf&&!$('fb')){const x=ctx;pfBack=()=>{ctx=x;if(x.sid)openSeq(x.bid,x.sid);else if(x.bid)openBloc(x.bid);else mHome()}}
   const h=PF_HELP[n],last=n===PF_HELP.length-1;
   pfShow('help',`${pfHead('Je bloque : c’est normal',h[1]+'. '+h[2])}
   <div class="pf-c now"><span class="pf-lb">Essai ${n+1} sur ${PF_HELP.length}</span><span class="pf-ic" aria-hidden="true">${h[0]}</span><b class="t">${h[1]}</b><p style="margin:8px 0 0">${h[2]}</p></div>
@@ -377,26 +332,26 @@ function pfHelp(n){
   ${last?'':`<button class="pf-b" onclick="pfHelp(${n+1})">Je bloque encore</button>`}`,{focus:true,timer:true,help:true});
   if(S.auto)say(h[1]+'. '+h[2]);
 }
-function pfUnstuck(n){if(n<3)PD.solo=(PD.solo||0)+1;pfSave();const b=pfBack;ctx={bid:null,sid:null};(b||pfToday)()}
+function pfUnstuck(n){if(n<3)PD.solo=(PD.solo||0)+1;pfSave();const b=pfBack;ctx={bid:null,sid:null};(b||mHome)()}
 
 /* ---------- 6. Réussites ---------- */
 function pfWins(){
   const t=dayNum(),mon=t-dowOf(t),wk=PD.log.filter(x=>x.d>=mon),L=PD.log.slice(-8).reverse();
-  pfShow('wins',`${pfHead('Mes réussites','Cette semaine, j’ai fini '+wk.length+' chose'+(wk.length>1?'s':'')+'.')}
+  pfShow('wins',`${pfHead('Mes réussites','Cette semaine, j’ai fini '+wk.length+' chose'+(wk.length>1?'s':'')+'.','mAgenda()')}
   <div class="pf-c ok"><span class="pf-n">${wk.length}</span><p class="pf-s">chose${wk.length>1?'s':''} finie${wk.length>1?'s':''} cette semaine</p></div>
   ${PD.solo?`<div class="pf-c"><b>💪 ${PD.solo} fois, j’étais bloqué et je suis reparti seul.</b></div>`:''}
   <label class="pf-lb" for="pf-w">Ce que j’ai réussi, avec mes mots</label><input class="pf-in" id="pf-w" maxlength="120" autocomplete="off" placeholder="Ex. : j’ai répondu en classe">
   <button class="pf-b" onclick="pfAddWin()">➕ Je le garde</button>
   ${L.map(x=>`<div class="pf-row"><span class="i">${esc(x.i)}</span><span class="x"><b>${esc(x.t)}</b><small>${pfShort(x.d)}</small></span></div>`).join('')}
   <button class="pf-b soft" onclick="recompenses()">🎁 Mes récompenses</button>
-  <button class="pf-b soft" onclick="pfAdults()">👪 Parents et profs</button>`);
+`);
 }
 function pfAddWin(){const v=$('pf-w').value.trim();if(!v){$('pf-w').focus();return}PD.log.push({d:dayNum(),i:'⭐',t:v});pfSave();pfWins()}
 
 /* ---------- 7. Parents et profs ---------- */
 function pfAdults(){
   const c=pfSpace(),t=dayNum(),mon=t-dowOf(t),E=pfEvals();
-  pfShow('adults',`${pfHead('Parents et profs','Parents et profs',"pfGo('wins')")}
+  pfShow('adults',`${pfHead('Parents et profs','Parents et profs','mAgenda()')}
   <div class="pf-c"><b>${c?(SY.err?'⚠️ '+esc(SY.err):'🔗 Relié à l’espace de suivi'):'📱 Données sur cet appareil seulement'}</b><p class="pf-s">${c?'Une évaluation ou un devoir ajouté ici apparaît sur les autres appareils reliés.':'Pour noter une évaluation depuis votre téléphone : ouvrez une fois la fiche de suivi (lien et code) sur chaque appareil.'}</p></div>
   <button class="pf-go" onclick="pfNew('e')">➕ Ajouter une évaluation</button>
   <button class="pf-b" onclick="pfNew('t')">➕ Ajouter un devoir</button>
@@ -404,7 +359,8 @@ function pfAdults(){
   <p class="pf-lb">Où en est la préparation</p>
   ${E.map(e=>`<div class="pf-row"><span class="x"><b>${esc(e.t)}</b><small>${pfDate(pfDn(e.date))} · ${pfArr(e.done).length} séance(s) faite(s)${e.conf?' · se sent prêt : '+({non:'pas encore',presque:'presque',oui:'oui'}[e.conf]||''):''}</small></span></div>`).join('')||'<p class="pf-s">Aucune évaluation à venir.</p>'}
   <p class="pf-s">Devoirs finis cette semaine : ${pfList('t').filter(x=>x.fin!=null&&x.fin>=mon).length}. En cours : ${pfTasks().length}.</p>
-  <a class="pf-b soft" href="accompagnement/etudes.html">📚 Les études derrière chaque choix</a>`);
+  <a class="pf-b soft" href="accompagnement/etudes.html">📚 Les études derrière chaque choix</a>
+  <button class="pf-b soft" onclick="showFull()">🗄️ Ancien accueil complet</button>`);
 }
 
 /* ---------- synchronisation avec l'espace de suivi (facultative) ---------- */
@@ -431,12 +387,12 @@ async function pfSync(){
   }catch(e){SY.err='Pas de liaison pour l’instant. Tout reste enregistré ici.'}
   SY.busy=false;if(SY.again){SY.again=false;pfPush()}
   // on ne redessine que les listes, jamais un écran de travail ou de saisie
-  if(ch&&!ctx.focus&&['today','evals','tasks'].includes(ctx.pf)&&!(document.activeElement&&document.activeElement.tagName==='INPUT')&&pfBack)pfBack();
+  if(ch&&!ctx.focus&&['home','agenda','evals','tasks'].includes(ctx.pf)&&!(document.activeElement&&document.activeElement.tagName==='INPUT')&&pfBack)pfBack();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pfSync()});
 
 /* ---------- branchement sur le moteur existant ---------- */
-home=function(){FULL=false;pfToday()};homeSimple=home;
+home=function(){FULL=false;mHome()};homeSimple=home;
 setView=function(v){S.view=v;save();showFull()};
 const _finishMission=finishMission;finishMission=function(){
   const n=cur.qs.length,ok=cur.first,first=!(S.mission&&S.mission.day===dayNum()),a=S.auto;
@@ -446,4 +402,3 @@ const _finishMission=finishMission;finishMission=function(){
   pfShow('ready',`${pfHead('Mission faite ✔',msg)}<div class="pf-c ok"><span class="pf-n">${ok} sur ${n}</span><p class="pf-s">du premier coup.${ok<n?' Le reste reviendra dans une prochaine mission.':''}</p>${first?'<p class="pf-s">🎟️ +1 ticket</p>':''}</div><button class="pf-go" onclick="home()">Continuer ➡</button>`,{focus:true,again:()=>home()});
   if(S.auto)say(msg);
 };
-home();pfSync();

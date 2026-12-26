@@ -114,3 +114,11 @@ tableau de suivi enseignant.
 
 Commence par : git fetch, lire git log, vérifier que le site répond, puis demande quelle étape faire.
 ```
+
+## Accueil par matière (branche `matieres`, 26/12/2026)
+
+- Accueil : 8 carrés, un par matière. Barre du bas : Matières | Agenda. Pas de points ni de tickets.
+- `matieres/cadre.js` : accueil, page d'une matière, agenda, adresses (`#maths`, `#maths/pourcentage`, `#agenda`), moteur des ateliers.
+- Un fichier par matière (`matieres/maths.js`…). Un atelier = `AT('mat',{id,icon,name,sub,make(i)})`, 3 tâches de plus en plus libres. Une erreur : un indice. Deux erreurs : la réponse est montrée.
+- La liste des matières et leurs cours est dans `MAT` (plateforme.js). `MAT_OLD` reprend les évaluations déjà notées avec les anciens identifiants.
+- Transverse (plateforme.js) : agenda, séances de préparation, devoirs, « Je bloque », réussites, parents et profs. Ancien accueil complet : Agenda > Plus > Parents et profs.

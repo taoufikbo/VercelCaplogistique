@@ -1,0 +1,14 @@
+/* Droit du travail : enquêter sur des cas */
+const DR_C=[[['Nora conduit son transpalette trop vite.','f'],['Elle percute une étagère.','l'],['Trois cartons sont cassés.','d']],[['Yanis utilise un chariot sans autorisation.','f'],['Il heurte une palette.','l'],['Les produits sont détruits.','d']],[['Émilie laisse un colis au bord du quai.','f'],['Le colis tombe.','l'],['Le téléphone du client est cassé.','d']],[['Tom ne met pas le frein du chariot.','f'],['Le chariot roule contre un collègue.','l'],['Le collègue est blessé au pied.','d']]];
+const DR_N={f:['la faute','ce qu’il ne fallait pas faire'],l:['le lien','comment la faute cause le dommage'],d:['le dommage','ce qui est cassé ou blessé']};
+AT('dro',{id:'enquete',icon:'🕵️',name:'Je mène l’enquête',sub:'La faute, le lien, le dommage',make(i){
+  const c=draw('cas',DR_C),k=['d','f','l'][i];
+  return {type:'pick',items:c.map(x=>x[0]),ok:[c.findIndex(x=>x[1]===k)],q:`Où est <b>${DR_N[k][0]}</b> ?`,say:c.map(x=>x[0]).join(' ')+' Où est '+DR_N[k][0]+' ?',wrap:B=>`<div class="mxcard mxmsg">${B.join(' ')}</div>`,hint:`${DR_N[k][0][0].toUpperCase()+DR_N[k][0].slice(1)}, c’est ${DR_N[k][1]}.`,why:'Une faute, un lien, un dommage : les trois sont là, la responsabilité est engagée.'}}});
+AT('dro',{id:'planning',icon:'🗓️',name:'Ce planning est-il légal ?',sub:'Je touche le jour qui dépasse',make(i){
+  const D=['Lun','Mar','Mer','Jeu','Ven'],h=D.map(()=>rint(6,8)),bad=i===0?1:draw('pla',[1,0,1]),x=rint(0,4);if(bad)h[x]=rint(11,12);else h[x]=10;
+  return {type:'pick',multi:true,none:'👍 Tout est légal',items:h.map((v,k)=>`${v} h<i style="height:${v*10}px"></i>${D[k]}`),lab:h.map((v,k)=>D[k]+', '+v+' heures'),ok:bad?[x]:[],q:'Un jour dépasse le maximum ?',
+    top:`<div class="mxcard">${i<2?'Maximum : <b>10 h par jour</b> pour un adulte.':'Je me souviens du maximum par jour ?'}</div>`,wrap:B=>`<div class="mxwk">${B.join('')}</div>`,hint:'Le maximum est de 10 h par jour. 10 h pile, c’est encore bon.',why:(bad?`${D[x]} : ${h[x]} h, c’est plus que 10 h.`:'Aucun jour ne dépasse 10 h.')+' Avant 18 ans, la limite est de 8 h par jour en général.'}}});
+AT('dro',{id:'heuressup',icon:'⏱️',name:'Je compte mes heures sup',sub:'Au-delà de 35 heures',make(i){
+  const k=i===0?rint(1,3):rint(4,8),t=35+k;
+  return {type:'step',min:0,max:13,ok:k,unit:'h',q:`J’ai travaillé <b>${t} h</b> cette semaine. Combien d’heures sup ?`,draw:v=>`<div class="mxbar" style="height:52px" role="img" aria-label="35 heures plus ${v}"><span style="flex:35;background:#C9D5E8;display:flex;align-items:center;justify-content:center;font-weight:700">35 h</span><span style="flex:${v||.01};background:#F0D27A"></span><span style="flex:${13-v||.01}"></span></div>`,
+    hint:`Je pars de 35 et je compte jusqu’à ${t}.`,why:`${t} − 35 = ${k} h. Elles sont payées 25 % de plus.`}}});
