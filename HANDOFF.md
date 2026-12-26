@@ -123,3 +123,4 @@ Commence par : git fetch, lire git log, vérifier que le site répond, puis dema
 - La liste des matières et leurs cours est dans `MAT` (plateforme.js). `MAT_OLD` reprend les évaluations déjà notées avec les anciens identifiants.
 - Transverse (plateforme.js) : agenda, séances de préparation, devoirs, « Je bloque », réussites, parents et profs. Ancien accueil complet : Agenda > Plus > Parents et profs.
 - Page d'une matière : ses devoirs et évaluations en haut, ajout direct (`pfNew('t','mat')`), ateliers, cours, puis « Déjà fait ». `pfFrom` garde la matière d'où l'on vient pour y revenir. Mêmes données que l'agenda général.
+- Fiches de cours à deux : `matieres/cours.js` (moteur) et `matieres/maths-cours.js` (10 notions). Ajouter une matière = `CO('fra',{…})` ; la page de la matière affiche alors « Je comprends, à deux ». Vidéos dans `CXV`, chargées seulement au toucher (youtube-nocookie), avec début et fin.

@@ -60,3 +60,18 @@ body.pf-sp .mxbar button,body.pf-sp .mxwk button{letter-spacing:0;word-spacing:0
 /* agenda dans la matière */
 .madd{margin:0 0 6px}.madd button{min-height:52px}
 .mh2{font-size:20px;margin:14px 0 10px}
+/* fiches de cours à deux */
+.cot{font-size:25px;margin:0 0 6px}.coa{margin:0 0 12px}.coa summary{justify-content:flex-start;color:#4a5160;font-size:16px}
+.co{background:#fff;border:3px solid #cfd3da;border-left:10px solid var(--c);border-radius:18px;padding:12px 14px;margin:0 0 14px;font-size:19px;line-height:1.5;scroll-margin-top:84px}
+.co h2{font-size:20px;margin:0;flex:1;min-width:0}.co p{margin:0 0 10px}.co ol{margin:0 0 10px;padding-left:28px}.co li{margin:0 0 8px}
+.coi{background:#FFF1B8;border-radius:12px;padding:10px 12px;font-weight:700}.coe{font-size:21px}
+.cov{width:100%;background:#1F2430;color:#fff;border-radius:16px;padding:18px 14px;display:block;text-align:center;font-size:18px}.cov span{display:block;font-size:40px;line-height:1.2}.cov small{display:block;font-size:15px;margin-top:4px}
+.cof{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}.coy{display:inline-block;padding:12px 0;font-size:16px;color:#1F2430}
+.co .mxbar span{flex:1;height:64px;border-right:2px solid #1F2430;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;min-width:0;text-align:center;line-height:1.1}.co .mxbar span:last-child{border:0}
+.cxl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 12px}.cxl b{border:3px solid #1F2430;border-radius:12px;padding:8px 12px;font-size:20px}.cxl i{font-style:normal;color:#24644f;font-weight:700}.cxl i::after{content:' ➜'}
+.cxg div{display:grid;gap:2px;margin:0 auto 6px}.cxg i{aspect-ratio:1;background:#E8C48F;border:2px solid #7A5226;border-radius:3px}.cxg p,.cxs{text-align:center;font-weight:700}
+.co .mxlay{margin-bottom:6px}
+.cxd{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 18px;margin:0 0 14px}.cxp{width:88px;text-align:center;font-size:15px;line-height:1.25}.cxp span{display:flex;width:50px;height:50px;margin:12px auto 14px;border:5px solid #C62828;transform:rotate(45deg);align-items:center;justify-content:center;background:#fff}.cxp i{font-style:normal;transform:rotate(-45deg);font-size:25px}
+@media print{#bar,#pf-tabs,.mxh,.coa,.co button,.cof,main>button,.pf-go,.pf-b,#side{display:none!important}body,main{background:#fff!important;padding:0!important;max-width:none!important}.co{break-inside:avoid;font-size:14pt;margin:0 0 8pt}.coy::after{content:' : ' attr(href)}}
+.mats button>span:last-child{min-width:0;overflow-wrap:anywhere}
+.co{overflow-wrap:anywhere}
