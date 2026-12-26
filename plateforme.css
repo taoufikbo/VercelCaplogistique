@@ -8,8 +8,9 @@ body.pf-tabs main{padding-bottom:120px}
 body:not(.pf):not(.pf-focus) #pf-help{margin-left:0}
 #pf-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:#fff;border-top:3px solid var(--ink);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 #pf-tabs[hidden]{display:none}
-#pf-tabs button{flex:1;max-width:150px;min-width:0;min-height:60px;border-radius:12px;font-size:13px;line-height:1.2;font-weight:700;color:#4a5160;padding:4px 1px}
-#pf-tabs button span{display:block;font-size:24px;line-height:1.25}
+#pf-tabs button,#pf-tabs a{flex:1;max-width:150px;min-width:0;min-height:60px;border-radius:12px;font-size:13px;line-height:1.2;font-weight:700;color:#4a5160;padding:4px 1px;text-align:center;text-decoration:none}
+#pf-tabs a{padding-top:8px}
+#pf-tabs button span,#pf-tabs a span{display:block;font-size:24px;line-height:1.25}
 #pf-tabs button[aria-current=page]{background:var(--yel);color:var(--ink)}
 .pf-h{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
 .pf-h h1{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font-size:26px;line-height:1.25}
@@ -55,8 +56,8 @@ body:not(.pf):not(.pf-focus) #pf-help{margin-left:0}
 .pf-n{font-size:44px;font-weight:700;line-height:1.1;color:var(--grn)}
 body.pf-focus .mt{display:none}
 body.hc .pf-c,body.hc .pf-row,body.hc .pf-ch button{border-color:#000}
-@media (max-width:480px){#pf-tabs button{font-family:Arial,sans-serif;font-size:12px}}
-@media (max-width:380px){#pf-tabs button{font-size:11px}.pf-h h1{font-size:23px}}
+@media (max-width:480px){#pf-tabs button,#pf-tabs a{font-family:Arial,sans-serif;font-size:12px}}
+@media (max-width:380px){#pf-tabs button,#pf-tabs a{font-size:11px}.pf-h h1{font-size:23px}}
 
 /* ---------- lecture et attention (lecture.js) ---------- */
 #b-comf.off{opacity:1}

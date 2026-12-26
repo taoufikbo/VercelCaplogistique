@@ -83,7 +83,7 @@ function pfChrome(){
   b.toggle('pf',!!v);b.toggle('pf-focus',foc);
   const tabs=!foc;b.toggle('pf-tabs',tabs);
   const n=$('pf-tabs');n.hidden=!tabs;
-  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(PF_AG.includes(v)?'agenda':'home')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('');
+  if(tabs)n.innerHTML=PF_TABS.map(t=>`<button onclick="pfGo('${t[0]}')" ${(PF_AG.includes(v)?'agenda':'home')===t[0]?'aria-current="page"':''}><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('')+`<a href="${ficheUrl()}"><span aria-hidden="true">📋</span>Suivi</a>`;
   $('pf-help').hidden=ctx.pf==='help';
 }
 function pfShow(v,html,o){
@@ -378,11 +378,15 @@ function pfMerge(r){
 function pfPush(){clearTimeout(SY.to);SY.to=setTimeout(pfSync,800)}
 async function pfSync(){
   const s=pfSpace();if(!s)return;
+  // un code refusé n'est jamais renvoyé : 20 codes faux bloqueraient l'espace de suivi pour tout le monde
+  let no='';try{no=localStorage.getItem('cap-code-refuse')||''}catch(e){}
+  if(no===s.id+':'+s.code){SY.err='Code de suivi à ressaisir dans « Suivi ».';return}
   if(SY.busy){SY.again=true;return}
   SY.busy=true;let ch=false;
   try{
     const r=await fetch('/api/suivi?a=agenda&id='+s.id,{method:'POST',headers:{'Content-Type':'application/json','X-Suivi-Code':s.code},body:JSON.stringify({e:PD.e,t:PD.t})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
+    const j=await r.json();if(r.status===401)try{localStorage.setItem('cap-code-refuse',s.id+':'+s.code)}catch(e){}
+    if(!r.ok)throw new Error(j.error||'Erreur');
     ch=pfMerge(j);SY.err='';
   }catch(e){SY.err='Pas de liaison pour l’instant. Tout reste enregistré ici.'}
   SY.busy=false;if(SY.again){SY.again=false;pfPush()}

@@ -1,6 +1,6 @@
 /* Accueil en carrés, pages des matières, ateliers */
 body.pf-tabs #side,#menu{display:none!important}
-#pf-tabs button{max-width:220px}
+#pf-tabs button,#pf-tabs a{max-width:220px}
 .mh1{font-size:24px;text-align:center;margin:4px 0 14px}
 .msq{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .msq button{aspect-ratio:1;border-radius:22px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;box-shadow:0 5px 0 rgba(0,0,0,.28);min-width:0}
