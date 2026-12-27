@@ -15,7 +15,7 @@ const one=(o,opts,ok)=>{const s=shuffle(opts.map((h,i)=>({h,g:(ok||[0]).includes
 function mPush(h){if(location.hash.slice(1)!==h)history.pushState(null,'',h?'#'+h:location.pathname+location.search)}
 function mRoute(){
   const [a,b]=decodeURIComponent(location.hash.slice(1)).split('/'),m=MAT.find(x=>x.slug===a);
-  if(a==='agenda')mAgenda();else if(m&&COS[m.id]&&b==='cours')coList(m.id);else if(m&&COS[m.id]&&COS[m.id].some(x=>'cours-'+x.id===b))coOpen(m.id,b.slice(6));else if(m&&b&&(ATS[m.id]||[]).some(x=>x.id===b))mxStart(m.id,b);else if(m)mSubj(m.id);else mHome();
+  if(a==='agenda')mAgenda();else if(m&&COS[m.id]&&b==='cours')coList(m.id);else if(m&&COS[m.id]&&COS[m.id].some(x=>'cours-'+x.id===b))coOpen(m.id,b.slice(6));else if(m&&COM.some(x=>x.m===m.id&&'module-'+x.id===b))coMod(b.slice(7));else if(m&&b&&(ATS[m.id]||[]).some(x=>x.id===b))mxStart(m.id,b);else if(m)mSubj(m.id);else mHome();
 }
 addEventListener('popstate',mRoute);
 
@@ -42,9 +42,9 @@ function mSubj(id){
   ${ask.map(e=>`<button class="pf-row" style="--c:${m.c}" onclick="pfResult('${e.id}')"><span class="i">💬</span><span class="x"><b>${esc(e.t)}</b><small>C’est passé. Ça a été comment ?</small></span></button>`).join('')}
   ${N.map(n=>{const k=pfDn(n.x.date)-dayNum(),e=n.k==='e';return `<button class="pf-row" style="--c:${m.c}" onclick="${e?'pfEval':'pfTask'}('${n.x.id}')"><span class="i">${e?'📅':'🎒'}</span><span class="x"><b>${esc(n.x.t)}</b><small>${e?pfType(n.x.type)[2]:'Devoir'} · ${k<0?'à finir':pfIn(pfDn(n.x.date))}</small></span><span class="pf-tag ${k<=2?'near':''}">${e?'Je prépare':'Je fais'}</span></button>`}).join('')}
   <div class="pf-ch madd"><button onclick="pfNew('t','${id}')">➕ 🎒 Un devoir</button><button onclick="pfNew('e','${id}')">➕ 📅 Une évaluation</button></div>
-  ${COS[id]?`<div class="mats" style="--c:${m.c};grid-template-columns:1fr!important"><button onclick="coList('${id}')"><span class="i" aria-hidden="true">📖</span><span><b>Je comprends, à deux</b><small>${COS[id].length} cours courts, avec une vidéo</small></span></button></div>`:''}
+  ${COS[id]?`<div class="mats" style="--c:${m.c};grid-template-columns:1fr!important">${COM.filter(o=>o.m===id).map(o=>`<button onclick="coMod('${o.id}')"><span class="i" aria-hidden="true">${o.icon}</span><span><b>${o.name}</b><small>${o.sub}</small></span></button>`).join('')}<button onclick="coList('${id}')"><span class="i" aria-hidden="true">📖</span><span><b>Je comprends, à deux</b><small>${COS[id].filter(c=>!c.mod).length} cours courts, avec une vidéo</small></span></button></div>`:''}
   <h2 class="mh2">Je m’entraîne</h2>
-  <div class="mats" style="--c:${m.c}">${(ATS[id]||[]).map(a=>`<button onclick="mxStart('${id}','${a.id}')"><span class="i" aria-hidden="true">${a.icon}</span><span><b>${a.name}</b><small>${a.sub}</small></span></button>`).join('')}</div>
+  <div class="mats" style="--c:${m.c}">${(ATS[id]||[]).filter(a=>!a.mod).map(a=>`<button onclick="mxStart('${id}','${a.id}')"><span class="i" aria-hidden="true">${a.icon}</span><span><b>${a.name}</b><small>${a.sub}</small></span></button>`).join('')}</div>
   <details class="pf-det"><summary>📘 Mes cours et mes jeux</summary>${m.seqs.map(seqById).map(s=>`<button class="pf-row" style="--c:${m.c}" onclick="mSeq('${s.id}')"><span class="i">${s.icon}</span><span class="x"><b>${s.name}</b></span></button>`).join('')}</details>
   ${D.length?`<details class="pf-det"><summary>✅ Déjà fait</summary>${D.map(x=>{const h=`<span class="i">${esc(x.i)}</span><span class="x"><b>${esc(x.t)}</b><small>${pfShort(x.d)} · ${esc(x.s)}</small></span>`;return x.id?`<button class="pf-row" onclick="pfResult('${x.id}')">${h}</button>`:`<div class="pf-row">${h}</div>`}).join('')}</details>`:''}`,{again:()=>mSubj(id)});
   if(id==='ang')ctx.bid='ang';
@@ -74,14 +74,14 @@ function mWeek(){pfShow('agenda',pfHead('Ma semaine','Ma semaine','mAgenda()')+p
 
 /* ---------- moteur des ateliers ---------- */
 let MX=null;
-const MX_N=3;
+const MX_N=3,mxN=()=>MX.a.n||MX_N,mxOut=()=>MX.a.mod?`coMod('${MX.a.mod}')`:`mSubj('${MX.m}')`;
 function mxStart(m,id){
   const a=ATS[m].find(x=>x.id===id);mPush(mGet(m).slug+'/'+id);
   if(a.open){MX={m,a};a.open();return}
   MX={m,a,i:-1,good:0};mxNext();
 }
 function mxNext(){
-  if(++MX.i>=MX_N){mxEnd();return}
+  if(++MX.i>=mxN()){mxEnd();return}
   const t=MX.t=MX.a.make(MX.i);
   MX.tries=0;MX.end=false;MX.msg='';
   t.sel=[];if(t.type==='step')t.v=t.start||t.min||0;if(t.type==='order')t.mix=shuffle(t.items.map((_,i)=>i));
@@ -99,13 +99,13 @@ function mxView(t){
   return t.wrap?t.wrap(t.items.map(b)):`<div class="mxp ${t.cls||''}">${t.items.map(b).join('')}</div>`;
 }
 function mxDraw(first){
-  const t=MX.t,m=mGet(MX.m),btn=MX.end?`<button class="pf-go" onclick="mxNext()">${MX.i<MX_N-1?'Suivant ➡':'✔ Terminer'}</button>`
-    :t.type==='pick'&&!t.multi?'':`<button class="pf-go" onclick="mxCheck()" ${t.type==='order'&&t.sel.length<t.items.length?'disabled':''}>${t.type==='pick'&&!t.sel.length&&t.none?t.none:'Je vérifie'}</button>`;
-  pfShow('mx',`<div class="mxh"><button class="back" onclick="mSubj('${MX.m}')" aria-label="Retour">⬅️</button><div class="mxd" role="img" aria-label="Tâche ${MX.i+1} sur ${MX_N}">${[0,1,2].map(k=>`<i class="${k<MX.i||(k===MX.i&&MX.end)?'on':k===MX.i?'now':''}" style="--c:${m.c}"></i>`).join('')}</div></div>
+  const t=MX.t,m=mGet(MX.m),btn=MX.end?`<button class="pf-go" onclick="mxNext()">${MX.i<mxN()-1?'Suivant ➡':'✔ Terminer'}</button>`
+    :t.type==='pick'&&!t.multi&&!t.hold?'':`<button class="pf-go" onclick="mxCheck()" ${t.type==='order'&&t.sel.length<t.items.length||t.hold&&!t.sel.length?'disabled':''}>${t.type==='pick'&&!t.sel.length&&t.none?t.none:'Je vérifie'}</button>`;
+  pfShow('mx',`<div class="mxh"><button class="back" onclick="${mxOut()}" aria-label="Retour">⬅️</button><div class="mxd" role="img" aria-label="Tâche ${MX.i+1} sur ${mxN()}">${Array.from({length:mxN()},(_,k)=>k).map(k=>`<i class="${k<MX.i||(k===MX.i&&MX.end)?'on':k===MX.i?'now':''}" style="--c:${m.c}"></i>`).join('')}</div></div>
   ${t.top||''}${t.hear?`<div class="mxhear"><button class="spk huge" onclick="say(MX.t.hear,'${t.hl||'fr'}')" aria-label="Écouter">🔊</button>${MX.tries||MX.end||t.show?`<b>${t.hear}</b>`:''}</div>`:''}
-  <div class="pf-h"><h1 class="mxq">${t.q}</h1>${spk(t.say||t.q.replace(/<[^>]+>/g,' '))}</div>
+  <div class="pf-h"><h1 class="mxq">${coNb(t.q)}</h1>${spk(t.say||t.q.replace(/<[^>]+>/g,' '))}</div>
   <div id="mx-z">${mxView(t)}</div>
-  <div role="status">${MX.msg}</div>${btn}`,{focus:true,again:()=>mxDraw(),keep:!first});
+  <div role="status">${coNb(MX.msg)}</div>${btn}`,{focus:true,again:()=>mxDraw(),keep:!first});
   if(MX.m==='ang')ctx.bid='ang';
   if(first&&S.auto){if(t.hear)say(t.hear,t.hl);else say(t.say||t.q.replace(/<[^>]+>/g,' '))}
   if(MX.end){const n=app.querySelector('.pf-go');n.scrollIntoView({block:'nearest'})}
@@ -116,7 +116,8 @@ function mxUn(k){MX.t.sel.splice(k,1);MX.msg='';mxDraw()}
 function mxTap(i){
   const t=MX.t;if(MX.end)return;
   if(t.multi){const k=t.sel.indexOf(i);if(k>=0)t.sel.splice(k,1);else t.sel.push(i);MX.msg='';mxDraw();return}
-  t.sel=[i];mxCheck();
+  // hold : on touche, on peut changer d'avis, puis on vérifie
+  t.sel=[i];if(t.hold){MX.msg='';mxDraw()}else mxCheck();
 }
 const mxNum=v=>parseFloat(String(v||'').replace(/\s/g,'').replace(',','.'));
 function mxRight(t){
@@ -145,8 +146,8 @@ function mxLog(){pfDone(mGet(MX.m).name+' : '+MX.a.name,MX.a.icon)}
 function mxEnd(){
   mxLog();const g=bonusHtml().replace(/<p><b>.*?<\/b><\/p>/,'');
   pfShow('mx',`${pfHead('C’est fait ✔','C’est fait. '+MX.a.name)}
-  <div class="pf-c ok"><span class="pf-ic" aria-hidden="true">${MX.a.icon}</span><b class="t">${MX.a.name}</b>${MX.good?`<p class="pf-s">${MX.good} sur ${MX_N} du premier coup</p>`:''}</div>
-  <button class="pf-go" onclick="mSubj('${MX.m}')">J’arrête là</button>
-  <button class="pf-b" onclick="mxStart('${MX.m}','${MX.a.id}')">🔁 Encore 3</button>
-  ${g?`<details class="pf-det"><summary>🎮 Mon jeu</summary>${g}</details>`:''}`,{focus:true,again:()=>mSubj(MX.m)});
+  <div class="pf-c ok"><span class="pf-ic" aria-hidden="true">${MX.a.icon}</span><b class="t">${MX.a.name}</b>${MX.good?`<p class="pf-s">${MX.good} sur ${mxN()} du premier coup</p>`:''}</div>
+  <button class="pf-go" onclick="${mxOut()}">${MX.a.mod?'Continuer':'J’arrête là'}</button>
+  <button class="pf-b" onclick="mxStart('${MX.m}','${MX.a.id}')">🔁 Encore ${mxN()}</button>
+  ${g?`<details class="pf-det"><summary>🎮 Mon jeu</summary>${g}</details>`:''}`,{focus:true,again:()=>MX.a.mod?coMod(MX.a.mod):mSubj(MX.m)});
 }
