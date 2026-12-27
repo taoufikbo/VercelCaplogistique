@@ -106,6 +106,7 @@ function mxDraw(first){
   <div class="pf-h"><h1 class="mxq">${coNb(t.q)}</h1>${spk(t.say||t.q.replace(/<[^>]+>/g,' '))}</div>
   <div id="mx-z">${mxView(t)}</div>
   <div role="status">${coNb(MX.msg)}</div>${btn}`,{focus:true,again:()=>mxDraw(),keep:!first});
+  if(t.d3){t3In(t.d3[0],t.d3k=t.d3k||'mx'+Math.random(),t.d3[1]);if(MX.end&&$('t3s').firstChild)T3.sc.show()}
   if(MX.m==='ang')ctx.bid='ang';
   if(first&&S.auto){if(t.hear)say(t.hear,t.hl);else say(t.say||t.q.replace(/<[^>]+>/g,' '))}
   if(MX.end){const n=app.querySelector('.pf-go');n.scrollIntoView({block:'nearest'})}

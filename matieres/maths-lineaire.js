@@ -19,7 +19,7 @@ const linSeul=o=>linG(Object.assign({alt:'Cartons seuls : une ligne droite qui p
 const linPal=o=>linG(Object.assign({alt:'Cartons sur la palette : une ligne droite qui part de 25 kilos',path:[[0,25],[5,50]],pts:[[1,30],[3,40],[5,50]]},linA,o));
 
 /* ---------- les quatre fiches ---------- */
-CO('mat',{mod:'lineaire',id:'lin-tableau',icon:'🔎',name:'Proportionnel ou pas ?',sub:'Je regarde un tableau',go:'lin-tab',
+CO('mat',{mod:'lineaire',id:'lin-tableau',d3:'balance',icon:'🔎',name:'Proportionnel ou pas ?',sub:'Je regarde un tableau',go:'lin-tab',
   use:'Un carton pèse 5 kg. J’en empile. Est-ce que le poids suit toujours la même règle ?',
   see:`<p>${linT(['Cartons',2,3,4],['Poids (kg)',10,15,20],['En bas ÷ en haut',5,5,5])}</p>`,idea:'Je divise dans chaque colonne. Toujours le même nombre : c’est proportionnel.',
   ex:[linT(['Cartons',2,3,4],['Poids (kg)',10,15,20]),'10 ÷ 2 = 5','15 ÷ 3 = 5','20 ÷ 4 = 5','Toujours 5. C’est proportionnel.'],
@@ -29,7 +29,7 @@ CO('mat',{mod:'lineaire',id:'lin-tableau',icon:'🔎',name:'Proportionnel ou pas
   keep:'En bas ÷ en haut, dans toutes les colonnes. Toujours pareil = proportionnel.',
   tip:'L’erreur la plus fréquente : « ça monte régulièrement, donc c’est proportionnel ». Le saladier joue le rôle de la palette vide : faites-le découvrir, ne l’annoncez pas. À la balance, les nombres seront proches, pas identiques. Calculatrice autorisée : ici on apprend à décider, pas à diviser.',
   vid:null});
-CO('mat',{mod:'lineaire',id:'lin-coefficient',icon:'🔑',name:'Le nombre secret',sub:'Je calcule le coefficient',go:'lin-coef',
+CO('mat',{mod:'lineaire',id:'lin-coefficient',d3:'partage',icon:'🔑',name:'Le nombre secret',sub:'Je calcule le coefficient',go:'lin-coef',
   use:'3 bobines de film coûtent 12 €. Je veux le prix de 5, de 10, de 50 bobines. Il me faut un seul nombre.',
   see:`<p>${linT(['Bobines',3,5,10],['Prix (€)',12,20,40])}</p><div class="cxl"><b>en haut</b><i>× 4</i><b>en bas</b></div>`,idea:'Le coefficient, c’est le nombre qui fait passer du haut vers le bas.',
   ex:[linT(['Bobines',3,5,10],['Prix (€)',12,20,40]),'Je prends une seule colonne : 3 et 12.','12 ÷ 3 = 4. Le coefficient est 4.','Je vérifie avec une autre colonne : 5 × 4 = 20. C’est bon.'],
@@ -39,7 +39,7 @@ CO('mat',{mod:'lineaire',id:'lin-coefficient',icon:'🔑',name:'Le nombre secret
   keep:'Coefficient = en bas ÷ en haut. Puis je vérifie avec une autre colonne.',
   tip:'« Coefficient » fait peur, « nombre secret » non : dites les deux, puis peu à peu le vrai mot. La vérification est importante : c’est elle qui lui montre tout seul qu’il a divisé à l’envers. S’il est perdu, revenez à « combien pour 1 ? ».',
   vid:null});
-CO('mat',{mod:'lineaire',id:'lin-repere',icon:'📍',name:'Je place un point',sub:'Je roule, puis je lève',go:'lin-rep',
+CO('mat',{mod:'lineaire',id:'lin-repere',d3:'chariot',icon:'📍',name:'Je place un point',sub:'Je roule, puis je lève',go:'lin-rep',
   use:'4 cartons pèsent 20 kg. Je veux le montrer sur un dessin, avec un seul point.',
   see:linG(Object.assign({alt:'Le point 4 cartons, 20 kilos : je vais 4 à droite, puis je monte à 20',way:[4,20],pts:[[4,20]]},linA)),idea:'Comme avec le gerbeur : je roule d’abord, je lève ensuite.',
   ex:['4 cartons pèsent 20 kg. Le prof écrit (4 ; 20).','Je pars de 0, dans le coin.','Je roule à droite jusqu’à 4.','Je lève jusqu’à 20.','Je fais une croix.'],
@@ -49,7 +49,7 @@ CO('mat',{mod:'lineaire',id:'lin-repere',icon:'📍',name:'Je place un point',su
   keep:'Je roule, puis je lève. Le premier nombre à droite, le deuxième en haut.',
   tip:'Faites-le bouger avant d’écrire : le carrelage marche très bien. Ensuite, sur papier, imprimez les repères vides (page du module). Vérifiez qu’il part bien de 0 à chaque point et qu’il lit les graduations : ici, en haut, on compte de 10 en 10.',
   vid:null});
-CO('mat',{mod:'lineaire',id:'lin-graphique',icon:'📈',name:'Je le vois sur le graphique',sub:'Droit ? Et ça part de 0 ?',go:'lin-graph',
+CO('mat',{mod:'lineaire',id:'lin-graphique',d3:'piles',icon:'📈',name:'Je le vois sur le graphique',sub:'Droit ? Et ça part de 0 ?',go:'lin-graph',
   use:'Sur un graphique, je peux savoir si c’est proportionnel sans rien calculer.',
   see:`<div class="l2"><div>${linSeul()}<p>Cartons seuls ✅</p></div><div>${linPal()}<p>Sur la palette ❌</p></div></div>`,idea:'Deux questions. C’est droit ? Ça part de 0 ? Deux oui : c’est proportionnel.',
   ex:['Les cartons seuls','Les points sont en ligne droite ? Oui.','La ligne part de 0 ? Oui : 0 carton, 0 kg.','Deux oui : c’est proportionnel.'],
@@ -95,9 +95,12 @@ function linPick(sx,sy,xl,yl,P,o){
     wrap:H=>`<div class="lgb">${linG({sx,sy,xl,yl,alt:'Repère',way:o.multi?null:MX.tries||MX.end?[P[0][0]*sx,P[0][1]*sy]:o.roll?[P[0][0]*sx]:null,path:o.multi&&MX.end?[[0,0],[5*sx,5*sx*P[2][1]*sy/(P[2][0]*sx)]].map(([a,b])=>b>5*sy?[a*5*sy/b,5*sy]:[a,b]):null})}${H.join('')}</div>`},o);
 }
 AT('mat',{mod:'lineaire',id:'lin-rep',icon:'📍',name:'Je place un point',sub:'Je roule, puis je lève',make(i){
-  const c=rnd1([['cartons','kg',10],['bobines','€',4],['heures','€',20]]),sy=c[2];
+  const c=i?rnd1([['cartons','kg',10],['bobines','€',4],['heures','€',20]]):['cartons','kg',10],sy=c[2];
   if(i<2){let x=rint(1,5),y;do y=rint(1,5);while(y===x);
-    return linPick(1,sy,c[0],c[1],[[x,y]],{hold:true,roll:i===0,q:i?`Je place le point (${x} ; ${y*sy}).`:`Je place ${x} ${x>1?c[0]:c[0].slice(0,-1)} et ${y*sy} ${c[1]}.`,hint:`Je pars de 0. Je roule à droite jusqu’à ${x}. Puis je lève jusqu’à ${y*sy}.`,why:`${x} à droite, puis ${y*sy} en haut.`})}
+    // première question : le chariot en 3D ; la position du chariot est la réponse
+    const t=linPick(1,sy,c[0],c[1],[[x,y]],{hold:true,roll:i===0,q:i?`Je place le point (${x} ; ${y*sy}).`:`Je place ${x} ${x>1?c[0]:c[0].slice(0,-1)} et ${y*sy} ${c[1]}.`,hint:`Je pars de 0. Je roule à droite jusqu’à ${x}. Puis je lève jusqu’à ${y*sy}.`,why:`${x} à droite, puis ${y*sy} en haut.`});
+    if(!i){const w=t.wrap;t.wrap=H=>t3Box(w(H));t.d3=['chariot',{exam:true,goal:[x,y],sy,lock:()=>MX.end,set(a,b){t.sel=(t.no||[]).includes(linAt(a,b))?[]:[linAt(a,b)];const g=app.querySelector('.pf-go');if(g)g.disabled=!t.sel.length}}]}
+    return t}
   const P=rnd1([[[0,0],[1,2],[2,4]],[[0,0],[2,1],[4,2]],[[0,0],[1,1],[3,3]]]);
   return linPick(1,sy,c[0],c[1],P,{multi:true,cls:'',q:'Je place les 3 points du tableau.',top:linCard(linT([c[0][0].toUpperCase()+c[0].slice(1),...P.map(p=>p[0])],[c[1]==='kg'?'Poids (kg)':'Prix (€)'].concat(P.map(p=>p[1]*sy)))),
     hint:`Une colonne, un point. Exemple : je roule jusqu’à ${P[1][0]}, je lève jusqu’à ${P[1][1]*sy}. Et 0 et 0, c’est le coin.`,why:'Les 3 points sont en ligne droite, et la ligne part de 0 : c’est proportionnel.'})}});
