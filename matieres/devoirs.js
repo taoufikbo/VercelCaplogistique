@@ -19,10 +19,12 @@ let DW=null;   // séance ouverte
 
 /* ---------- cartes sur la page de la matière, adresses ---------- */
 const dvCards=m=>{const L=dvAll().filter(d=>d.m===m);return L.length?`<h2 class="mh2">Mes devoirs à imprimer</h2><div class="mats" style="--c:${mGet(m).c}">${L.map(d=>{const n=d.seances.filter((_,k)=>dvD(d.id).done[k]).length;
-  return `<button onclick="dvOpen('${d.id}')"><span class="i" aria-hidden="true">${d.icon}</span><span><b>${d.name}</b><small>${n===3?'✅ Prêt à imprimer':n?n+' séance'+(n>1?'s':'')+' sur 3':d.sub}</small></span></button>`}).join('')}</div>`:''};
+  return `<button onclick="dvOpen('${d.id}')"><span class="i" aria-hidden="true">${d.icon}</span><span><b>${d.name}</b><small>${n===3?'✅ Prêt à imprimer':n?n+' séance'+(n>1?'s':'')+' sur 3':dvDue(d)||d.sub}</small></span></button>`}).join('')}</div>`:''};
 // dans l'agenda : les devoirs à imprimer, sans date, tant que la feuille n'est pas prête
+// due (facultatif) : date à rendre, affichée jusqu'au jour dit
+const dvDue=d=>{const n=pfDn(d.due);return n!=null&&n>=dayNum()?'📅 '+pfShort(n)+', '+pfIn(n):''};
 const dvLeft=d=>d.seances.filter((_,k)=>!dvD(d.id).done[k]).length;
-const dvAgenda=()=>`<h2 class="mh2">Mes devoirs à imprimer</h2>${dvAll().map(d=>{const n=dvLeft(d);return `<button class="pf-row" style="--c:${mGet(d.m).c}" onclick="dvOpen('${d.id}')"><span class="i">${d.icon}</span><span class="x"><b>${d.name}</b><small>🎒 ${mGet(d.m).name} · ${n?n===1?'reste 1 séance':'restent '+n+' séances':'prêt à imprimer'}</small></span><span class="pf-tag ${n?'':'near'}">${n?'Je fais':'🖨️'}</span></button>`}).join('')}`;
+const dvAgenda=()=>`<h2 class="mh2">Mes devoirs à imprimer</h2>${dvAll().map(d=>{const n=dvLeft(d);return `<button class="pf-row" style="--c:${mGet(d.m).c}" onclick="dvOpen('${d.id}')"><span class="i">${d.icon}</span><span class="x"><b>${d.name}</b><small>${dvDue(d)||'🎒 '+mGet(d.m).name} · ${n?n===1?'reste 1 séance':'restent '+n+' séances':'prêt à imprimer'}</small></span><span class="pf-tag ${n?'':'near'}">${n?'Je fais':'🖨️'}</span></button>`}).join('')}`;
 function dvRoute(b,c){
   const d=dvGet(String(b||'').replace(/^devoir-/,''));if(!d||!/^devoir-/.test(b))return false;
   if(c==='feuille')dvSheet(d.id);else if(/^[123]$/.test(c||''))dvStart(d.id,c-1);else dvOpen(d.id);return true;
@@ -31,7 +33,7 @@ function dvOpen(id){
   const d=dvGet(id),D=dvD(id),M=mGet(d.m),k=d.seances.findIndex((_,i)=>!D.done[i]);DW=null;
   mPush(M.slug+'/devoir-'+id);pfFrom=d.m;
   pfShow('mat',`<div class="mhd" style="--c:${M.c}"><button class="back" onclick="mSubj('${d.m}')" aria-label="Retour">⬅️</button><span class="i" aria-hidden="true">${d.icon}</span><h1>${d.name}</h1></div>
-  <button class="pf-go" onclick="${k<0?`dvSheet('${id}')`:`dvStart('${id}',${k})`}">${k<0?'🖨️ Ma feuille à imprimer':`▶ Séance ${k+1}${D.pos[k]?' : je continue':''}`}</button>
+  ${dvDue(d)?`<p class="dvlb">À rendre : ${dvDue(d)}</p>`:''}<button class="pf-go" onclick="${k<0?`dvSheet('${id}')`:`dvStart('${id}',${k})`}">${k<0?'🖨️ Ma feuille à imprimer':`▶ Séance ${k+1}${D.pos[k]?' : je continue':''}`}</button>
   <div class="cms" style="--c:${M.c}">${d.seances.map((s,i)=>`<div class="${i===k?'now':''}"><span class="i" aria-hidden="true">${D.done[i]?'✅':s.icon}</span><div><b>${i+1}. ${s.name}</b><small>${s.sub}</small><button onclick="dvStart('${id}',${i})">${D.done[i]?'🔁 Je refais':D.pos[i]?'▶ Je continue':'▶ Je commence'}</button></div></div>`).join('')}
   <div class="${k<0?'now':''}"><span class="i" aria-hidden="true">🖨️</span><div><b>Ma feuille</b><small>Mes réponses, comme sur la feuille du prof</small><button onclick="dvSheet('${id}')">👀 Je regarde ma feuille</button></div></div></div>
   <details class="pf-det"><summary>👪 Pour l’adulte à côté</summary><div class="pf-c cmt">${d.tip}<p>Les réponses restent sur cet appareil : il faut imprimer depuis le même.</p></div></details>`,{again:()=>dvOpen(id)});
