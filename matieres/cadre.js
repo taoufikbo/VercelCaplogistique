@@ -59,11 +59,12 @@ openBloc=function(bid){const m=MAT.find(x=>x.seqs.includes(mLast)&&findBloc(bid)
 function mAgenda(){
   mPush('agenda');pfFrom=null;
   const t=dayNum(),due=pfEvals().filter(pfDue),L=pfEvals().map(x=>({k:'e',x})).concat(pfTasks().map(x=>({k:'t',x}))).sort((a,b)=>pfDn(a.x.date)-pfDn(b.x.date)),old=pfPast(),ask=old.filter(e=>!e.res);
-  pfShow('agenda',`${pfHead('Mon agenda',L.length?'Le prochain : '+L[0].x.t+', '+pfIn(pfDn(L[0].x.date)):'Rien de noté.')}
+  pfShow('agenda',`${pfHead('Mon agenda',L.length?'Le prochain : '+L[0].x.t+', '+pfIn(pfDn(L[0].x.date)):'Mes devoirs sont en bas.')}
   <div class="pf-ch"><button onclick="pfNew('e')">➕ 📅 Une évaluation</button><button onclick="pfNew('t')">➕ 🎒 Un devoir</button></div>
   ${due.length?`<div class="pf-c now"><span class="pf-lb">Aujourd’hui, 10 minutes</span><b class="t">${pfSubj(due[0].subj).icon} ${esc(due[0].t)}</b></div><button class="pf-go" onclick="pfReady('e','${due[0].id}')">▶ Je prépare</button>`:''}
   ${ask.map(e=>`<button class="pf-row" onclick="pfResult('${e.id}')"><span class="i">💬</span><span class="x"><b>${esc(e.t)}</b><small>C’est passé. Ça a été comment ?</small></span></button>`).join('')}
-  ${L.map(o=>{const k=pfDn(o.x.date)-t,s=pfSubj(o.x.subj);return `<button class="pf-row" style="--c:${s.c}" onclick="${o.k==='e'?'pfEval':'pfTask'}('${o.x.id}')"><span class="i">${s.icon}</span><span class="x"><b>${esc(o.x.t)}</b><small>${o.k==='e'?'📅 '+pfType(o.x.type)[2]:'🎒 Devoir'} · ${pfShort(pfDn(o.x.date))}</small></span><span class="pf-tag ${k<=2?'near':''}">${k<0?'à finir':pfIn(pfDn(o.x.date))}</span></button>`}).join('')||'<p class="pf-s" style="text-align:center;margin:18px 0">Rien de noté pour l’instant.</p>'}
+  ${L.map(o=>{const k=pfDn(o.x.date)-t,s=pfSubj(o.x.subj);return `<button class="pf-row" style="--c:${s.c}" onclick="${o.k==='e'?'pfEval':'pfTask'}('${o.x.id}')"><span class="i">${s.icon}</span><span class="x"><b>${esc(o.x.t)}</b><small>${o.k==='e'?'📅 '+pfType(o.x.type)[2]:'🎒 Devoir'} · ${pfShort(pfDn(o.x.date))}</small></span><span class="pf-tag ${k<=2?'near':''}">${k<0?'à finir':pfIn(pfDn(o.x.date))}</span></button>`}).join('')||''}
+  ${dvAgenda()}
   <details class="pf-det"><summary>Plus</summary>
   <button class="pf-b soft" onclick="mWeek()">📆 Ma semaine</button>
   <button class="pf-b soft" onclick="startMission()">🔀 Révisions mélangées</button>

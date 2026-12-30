@@ -130,3 +130,4 @@ body.pf-sp .mxbar button,body.pf-sp .mxwk button{letter-spacing:0;word-spacing:0
 @page dv{size:A4 portrait;margin:10mm}
 @media print{.dvtop{display:none!important}.dvsheets{overflow:visible;margin:0}.dvsheets.off{display:none}.dvsheet{page:dv;width:100%;min-height:0;margin:0;padding:0;break-inside:avoid}}
 .dvsheet em{font-weight:400;font-size:10pt}
+.dvdoc{border:.4mm solid #777;border-radius:4mm;padding:2mm;margin:1mm 0 3mm;text-align:center}.dvdoc svg.dvmap{margin:1mm auto 0;width:165mm;max-width:100%}.dvmap.mw text,.dvsheet svg.mw text{font-size:18px}

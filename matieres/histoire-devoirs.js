@@ -62,7 +62,7 @@ const hgRead=(n,key,q)=>({type:'write',lb:'Question '+n,key,q});
 
 /* ---------- 2. La Défense ---------- */
 const HG_VD=['6IbhWXbJGI0','L’histoire du quartier d’affaires de La Défense','g jaubert','3 min 03'],dq=hgQ(HG_VD);
-DV({m:'his',id:'defense',icon:'🏙️',name:'La Défense',sub:'3 séances, 1 feuille à imprimer',
+DV({m:'his',id:'defense',rank:1,icon:'🏙️',name:'La Défense',sub:'3 séances, 1 feuille à imprimer',
  tip:'<p>Fiche G1, atelier H. La vidéo du prof (3 minutes) est coupée en trois morceaux. Compter 10 minutes par séance.</p><p>Elle date de 2008, pour les 50 ans du quartier : elle annonce la tour Signal pour 2015. Le projet a été abandonné, c’est la question 8. Un autre projet, les tours Hermitage (320 m), a aussi été arrêté.</p><p>Question 5 : la vidéo ne donne pas la réponse mot pour mot. Elle cite la tour Montparnasse, classée « pouvoir économique » sur le croquis de Paris. À vérifier avec la correction.</p>',
  seances:[
  {icon:'🏗️',name:'La naissance du quartier',sub:'Questions 1 à 4',steps:[

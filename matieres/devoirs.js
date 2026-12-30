@@ -6,6 +6,8 @@
    Les réponses restent sur l'appareil : clé cap-devoirs-v1. */
 const DVS=[],DVK='cap-devoirs-v1';
 const DV=d=>DVS.push(d);
+// La Défense d'abord : le plus urgent
+const dvAll=()=>DVS.slice().sort((a,b)=>(a.rank||9)-(b.rank||9));
 let DD={};try{DD=JSON.parse(localStorage.getItem(DVK)||'{}')||{}}catch(e){}
 const dvSave=()=>{try{localStorage.setItem(DVK,JSON.stringify(DD))}catch(e){}};
 const dvGet=id=>DVS.find(d=>d.id===id);
@@ -16,8 +18,11 @@ const dvKey=(d,k)=>mGet(d.m).name+' : Devoir, '+d.name+', séance '+(k+1);
 let DW=null;   // séance ouverte
 
 /* ---------- cartes sur la page de la matière, adresses ---------- */
-const dvCards=m=>{const L=DVS.filter(d=>d.m===m);return L.length?`<h2 class="mh2">Mes devoirs à imprimer</h2><div class="mats" style="--c:${mGet(m).c}">${L.map(d=>{const n=d.seances.filter((_,k)=>dvD(d.id).done[k]).length;
+const dvCards=m=>{const L=dvAll().filter(d=>d.m===m);return L.length?`<h2 class="mh2">Mes devoirs à imprimer</h2><div class="mats" style="--c:${mGet(m).c}">${L.map(d=>{const n=d.seances.filter((_,k)=>dvD(d.id).done[k]).length;
   return `<button onclick="dvOpen('${d.id}')"><span class="i" aria-hidden="true">${d.icon}</span><span><b>${d.name}</b><small>${n===3?'✅ Prêt à imprimer':n?n+' séance'+(n>1?'s':'')+' sur 3':d.sub}</small></span></button>`}).join('')}</div>`:''};
+// dans l'agenda : les devoirs à imprimer, sans date, tant que la feuille n'est pas prête
+const dvLeft=d=>d.seances.filter((_,k)=>!dvD(d.id).done[k]).length;
+const dvAgenda=()=>`<h2 class="mh2">Mes devoirs à imprimer</h2>${dvAll().map(d=>{const n=dvLeft(d);return `<button class="pf-row" style="--c:${mGet(d.m).c}" onclick="dvOpen('${d.id}')"><span class="i">${d.icon}</span><span class="x"><b>${d.name}</b><small>🎒 ${mGet(d.m).name} · ${n?n===1?'reste 1 séance':'restent '+n+' séances':'prêt à imprimer'}</small></span><span class="pf-tag ${n?'':'near'}">${n?'Je fais':'🖨️'}</span></button>`}).join('')}`;
 function dvRoute(b,c){
   const d=dvGet(String(b||'').replace(/^devoir-/,''));if(!d||!/^devoir-/.test(b))return false;
   if(c==='feuille')dvSheet(d.id);else if(/^[123]$/.test(c||''))dvStart(d.id,c-1);else dvOpen(d.id);return true;
@@ -59,7 +64,7 @@ function dvBody(t){
   if(t.type==='pick')return `<div class="mxp">${DW.mix.map(x=>`<button class="${E&&x===0?'good':DW.no.includes(x)?'no':''}" onclick="dvTap(${x})" ${E||DW.no.includes(x)?'disabled':''}>${t.opts[x]}</button>`).join('')}</div>`;
   if(t.type==='multi')return `<div class="mxp">${DW.mix.map(x=>`<button aria-pressed="${DW.sel.includes(x)}" class="${E&&!t.free&&t.ok.includes(x)?'good':''}" onclick="dvTog(${x})" ${E?'disabled':''}>${t.opts[x]}</button>`).join('')}</div>`;
   if(t.type==='proofs')return t.groups.map((g,gi)=>`<h2 class="dvg">${g[0]}</h2><div class="mxp c2">${g[1].map((o,x)=>`<button aria-pressed="${DW.sel[gi]===x}" onclick="DW.sel[${gi}]=${x};dvDraw()">${o}</button>`).join('')}</div>`).join('');
-  if(t.type==='order'){const left=DW.mix.filter(x=>!DW.sel.includes(x));return `<ol class="mxput">${DW.sel.map((x,n)=>`<li><button onclick="DW.sel.splice(${n},1);DW.msg='';dvDraw()" ${E?'disabled':''}><i>${n+1}</i>${t.items[x]}</button></li>`).join('')||'<li class="e">Je touche dans l’ordre.</li>'}</ol><div class="mxleft">${left.map(x=>`<button onclick="DW.sel.push(${x});DW.msg='';dvDraw()">${t.items[x]}</button>`).join('')}</div>`}
+  if(t.type==='order'){const left=DW.mix.filter(x=>!DW.sel.includes(x));return `${t.draw?t.draw(DW.sel):''}<ol class="mxput">${DW.sel.map((x,n)=>`<li><button onclick="DW.sel.splice(${n},1);DW.msg='';dvDraw()" ${E?'disabled':''}><i>${n+1}</i>${t.items[x]}</button></li>`).join('')||'<li class="e">Je touche dans l’ordre.</li>'}</ol><div class="mxleft">${left.map(x=>`<button onclick="DW.sel.push(${x});DW.msg='';dvDraw()">${t.items[x]}</button>`).join('')}</div>`}
   if(t.type==='sort'){
     const it=E?null:t.items[DW.ord[DW.n]],col=t.cols.map((c,ci)=>`<button onclick="dvSort(${ci})" ${E||DW.no.includes(ci)?'disabled':''} class="${DW.no.includes(ci)?'no':''}">${c}</button>`).join('');
     return `${t.draw?t.draw(it,DW.ord.slice(0,DW.n).map(x=>t.items[x])):''}${it?`<p class="dvit" aria-live="polite">${it[0]} ${spk(dvPlain(it[0]))}</p><div class="mxp c2 dvco">${col}</div><p class="pf-s dvn">${DW.n+1} sur ${t.items.length}</p>`:''}
@@ -155,6 +160,7 @@ function dvSheet(id){
    <details class="pf-det dvch"><summary>✏️ Je change une réponse</summary>${s.qs.filter(q=>!q.table).map(q=>`<label class="dvla"><b>Question ${q.n}</b><textarea class="pf-in" rows="3" onchange="dvEdit('${id}','${q.key}',this.value)">${esc(A[q.key]||'')}</textarea></label>`).join('')}<button class="pf-b" onclick="dvSheet('${id}')">✔ Je mets à jour la feuille</button></details></div>
    <div class="dvsheets"><article class="dvsheet" style="--k:${s.c};--h:${s.h||'7.6mm'}">
    <header><div class="dvfl"><b>${s.ch}</b><span>${s.cht}</span></div>${dvArc(s)}<div class="no">Nom :<u></u>Date :<u></u></div></header>
+   ${s.doc?s.doc(D):''}
    <div class="rb"><svg viewBox="0 0 300 34" aria-hidden="true"><path d="M0 10h40v24H0l14-12zM300 10h-40v24h40l-14-12z" fill="${s.c}" opacity=".7"/><rect x="24" width="252" height="27" fill="${s.c}"/><text x="150" y="19">JE RÉPONDS AUX QUESTIONS</text></svg></div>
    <div class="bx2">${s.qs.map(q=>`<section><i>${q.n}</i><p>${q.q}</p>${q.table?dvTable(q,A[q.key]):dvLines(A[q.key],q.l,q.tip)}</section>`).join('')}</div></article></div>`).join('')}
   <div class="dvtop"><p class="pf-s dvn">Après : je vérifie avec la correction, puis je fais valider par le prof.</p></div>`,{focus:true,again:()=>dvSheet(id)});
