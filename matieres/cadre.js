@@ -14,8 +14,8 @@ const one=(o,opts,ok)=>{const s=shuffle(opts.map((h,i)=>({h,g:(ok||[0]).includes
 /* ---------- adresses : #maths, #maths/pourcentage, #agenda ---------- */
 function mPush(h){if(location.hash.slice(1)!==h)history.pushState(null,'',h?'#'+h:location.pathname+location.search)}
 function mRoute(){
-  const [a,b]=decodeURIComponent(location.hash.slice(1)).split('/'),m=MAT.find(x=>x.slug===a);
-  if(a==='agenda')mAgenda();else if(m&&COS[m.id]&&b==='cours')coList(m.id);else if(m&&COS[m.id]&&COS[m.id].some(x=>'cours-'+x.id===b))coOpen(m.id,b.slice(6));else if(m&&COM.some(x=>x.m===m.id&&'module-'+x.id===b))coMod(b.slice(7));else if(m&&b&&(ATS[m.id]||[]).some(x=>x.id===b))mxStart(m.id,b);else if(m)mSubj(m.id);else mHome();
+  const [a,b,dc]=decodeURIComponent(location.hash.slice(1)).split('/'),m=MAT.find(x=>x.slug===a);
+  if(a==='agenda')mAgenda();else if(m&&dvRoute(b,dc));else if(m&&COS[m.id]&&b==='cours')coList(m.id);else if(m&&COS[m.id]&&COS[m.id].some(x=>'cours-'+x.id===b))coOpen(m.id,b.slice(6));else if(m&&COM.some(x=>x.m===m.id&&'module-'+x.id===b))coMod(b.slice(7));else if(m&&b&&(ATS[m.id]||[]).some(x=>x.id===b))mxStart(m.id,b);else if(m)mSubj(m.id);else mHome();
 }
 addEventListener('popstate',mRoute);
 
@@ -42,6 +42,7 @@ function mSubj(id){
   ${ask.map(e=>`<button class="pf-row" style="--c:${m.c}" onclick="pfResult('${e.id}')"><span class="i">💬</span><span class="x"><b>${esc(e.t)}</b><small>C’est passé. Ça a été comment ?</small></span></button>`).join('')}
   ${N.map(n=>{const k=pfDn(n.x.date)-dayNum(),e=n.k==='e';return `<button class="pf-row" style="--c:${m.c}" onclick="${e?'pfEval':'pfTask'}('${n.x.id}')"><span class="i">${e?'📅':'🎒'}</span><span class="x"><b>${esc(n.x.t)}</b><small>${e?pfType(n.x.type)[2]:'Devoir'} · ${k<0?'à finir':pfIn(pfDn(n.x.date))}</small></span><span class="pf-tag ${k<=2?'near':''}">${e?'Je prépare':'Je fais'}</span></button>`}).join('')}
   <div class="pf-ch madd"><button onclick="pfNew('t','${id}')">➕ 🎒 Un devoir</button><button onclick="pfNew('e','${id}')">➕ 📅 Une évaluation</button></div>
+  ${dvCards(id)}
   ${COS[id]?`<div class="mats" style="--c:${m.c};grid-template-columns:1fr!important">${COM.filter(o=>o.m===id).map(o=>`<button onclick="coMod('${o.id}')"><span class="i" aria-hidden="true">${o.icon}</span><span><b>${o.name}</b><small>${o.sub}</small></span></button>`).join('')}<button onclick="coList('${id}')"><span class="i" aria-hidden="true">📖</span><span><b>Je comprends, à deux</b><small>${COS[id].filter(c=>!c.mod).length} cours courts, avec une vidéo</small></span></button></div>`:''}
   <h2 class="mh2">Je m’entraîne</h2>
   <div class="mats" style="--c:${m.c}">${(ATS[id]||[]).filter(a=>!a.mod).map(a=>`<button onclick="mxStart('${id}','${a.id}')"><span class="i" aria-hidden="true">${a.icon}</span><span><b>${a.name}</b><small>${a.sub}</small></span></button>`).join('')}</div>

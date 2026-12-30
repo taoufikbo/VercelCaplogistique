@@ -49,7 +49,7 @@ const syEn=()=>ctx.bid==='ang'||!!(cur&&!ctx.pf&&cur.qs&&cur.qs[cur.i]&&QIDX.has
 function syColor(root,force){
   if(!force&&(!pfRd().syl||syEn()))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];
-  while(w.nextNode()){const n=w.currentNode,e=n.parentElement;if(e&&/\p{L}{2}/u.test(n.data)&&!e.closest('pf-w,svg,textarea,select,script'))L.push(n)}
+  while(w.nextNode()){const n=w.currentNode,e=n.parentElement;if(e&&/\p{L}{2}/u.test(n.data)&&!e.closest('pf-w,svg,textarea,select,script,.dvsheet'))L.push(n)}
   L.forEach(n=>{if(!syOk(n.parentElement))return;const s=document.createElement('pf-w');s.innerHTML=syHtml(n.data);n.replaceWith(s)});
 }
 function syClear(root){root.querySelectorAll('pf-w').forEach(s=>{const p=s.parentNode;s.replaceWith(document.createTextNode(s.textContent));p.normalize()})}
