@@ -14,41 +14,44 @@ const dvGet=id=>DVS.find(d=>d.id===id);
 const dvD=id=>{const x=DD[id]||(DD[id]={});['a','ed','pos','done','x'].forEach(k=>x[k]=x[k]||{});return x};
 const dvPlain=h=>String(h).replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const dvList=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' et '+L[L.length-1];
-const dvKey=(d,k)=>mGet(d.m).name+' : Devoir, '+d.name+', séance '+(k+1);
+const dvKey=(d,k)=>mGet(d.m).name+' : Devoir, '+d.name+(k==='own'?', mes phrases':', séance '+(k+1));
 let DW=null;   // séance ouverte
 
 /* ---------- cartes sur la page de la matière, adresses ---------- */
 const dvCards=m=>{const L=dvAll().filter(d=>d.m===m);return L.length?`<h2 class="mh2">Mes devoirs à imprimer</h2><div class="mats" style="--c:${mGet(m).c}">${L.map(d=>{const n=d.seances.filter((_,k)=>dvD(d.id).done[k]).length;
-  return `<button onclick="dvOpen('${d.id}')"><span class="i" aria-hidden="true">${d.icon}</span><span><b>${d.name}</b><small>${n===3?'✅ Prêt à imprimer':n?n+' séance'+(n>1?'s':'')+' sur 3':dvDue(d)||d.sub}</small></span></button>`}).join('')}</div>`:''};
+  return `<button onclick="dvOpen('${d.id}')"><span class="i" aria-hidden="true">${d.icon}</span><span><b>${d.name}</b><small>${n===3&&!dvD(d.id).done.own?'✍️ Reste mes phrases':n===3?'✅ Prêt à imprimer':n?n+' séance'+(n>1?'s':'')+' sur 3':dvDue(d)||d.sub}</small></span></button>`}).join('')}</div>`:''};
 // dans l'agenda : les devoirs à imprimer, sans date, tant que la feuille n'est pas prête
 // due (facultatif) : date à rendre, affichée jusqu'au jour dit
 const dvDue=d=>{const n=pfDn(d.due);return n!=null&&n>=dayNum()?'📅 '+pfShort(n)+', '+pfIn(n):''};
-const dvLeft=d=>d.seances.filter((_,k)=>!dvD(d.id).done[k]).length;
+const dvLeft=d=>d.seances.filter((_,k)=>!dvD(d.id).done[k]).length+(dvD(d.id).done.own?0:1);
 const dvAgenda=()=>`<h2 class="mh2">Mes devoirs à imprimer</h2>${dvAll().map(d=>{const n=dvLeft(d);return `<button class="pf-row" style="--c:${mGet(d.m).c}" onclick="dvOpen('${d.id}')"><span class="i">${d.icon}</span><span class="x"><b>${d.name}</b><small>${dvDue(d)||'🎒 '+mGet(d.m).name} · ${n?n===1?'reste 1 séance':'restent '+n+' séances':'prêt à imprimer'}</small></span><span class="pf-tag ${n?'':'near'}">${n?'Je fais':'🖨️'}</span></button>`}).join('')}`;
 function dvRoute(b,c){
   const d=dvGet(String(b||'').replace(/^devoir-/,''));if(!d||!/^devoir-/.test(b))return false;
-  if(c==='feuille')dvSheet(d.id);else if(/^[123]$/.test(c||''))dvStart(d.id,c-1);else dvOpen(d.id);return true;
+  if(c==='feuille')dvSheet(d.id);else if(c==='phrases')owStart(d.id);else if(/^[123]$/.test(c||''))dvStart(d.id,c-1);else dvOpen(d.id);return true;
 }
 function dvOpen(id){
   const d=dvGet(id),D=dvD(id),M=mGet(d.m),k=d.seances.findIndex((_,i)=>!D.done[i]);DW=null;
   mPush(M.slug+'/devoir-'+id);pfFrom=d.m;
   pfShow('mat',`<div class="mhd" style="--c:${M.c}"><button class="back" onclick="mSubj('${d.m}')" aria-label="Retour">⬅️</button><span class="i" aria-hidden="true">${d.icon}</span><h1>${d.name}</h1></div>
-  ${dvDue(d)?`<p class="dvlb">À rendre : ${dvDue(d)}</p>`:''}<button class="pf-go" onclick="${k<0?`dvSheet('${id}')`:`dvStart('${id}',${k})`}">${k<0?'🖨️ Ma feuille à imprimer':`▶ Séance ${k+1}${D.pos[k]?' : je continue':''}`}</button>
+  ${dvDue(d)?`<p class="dvlb">À rendre : ${dvDue(d)}</p>`:''}<button class="pf-go" onclick="${k<0?(D.done.own?`dvSheet('${id}')`:`owStart('${id}')`):`dvStart('${id}',${k})`}">${k<0&&!D.done.own?`✍️ Mes phrases à moi${D.pos.own?' : je continue':''}`:k<0?'🖨️ Ma feuille à imprimer':`▶ Séance ${k+1}${D.pos[k]?' : je continue':''}`}</button>
   <div class="cms" style="--c:${M.c}">${d.seances.map((s,i)=>`<div class="${i===k?'now':''}"><span class="i" aria-hidden="true">${D.done[i]?'✅':s.icon}</span><div><b>${i+1}. ${s.name}</b><small>${s.sub}</small><button onclick="dvStart('${id}',${i})">${D.done[i]?'🔁 Je refais':D.pos[i]?'▶ Je continue':'▶ Je commence'}</button></div></div>`).join('')}
-  <div class="${k<0?'now':''}"><span class="i" aria-hidden="true">🖨️</span><div><b>Ma feuille</b><small>Mes réponses, comme sur la feuille du prof</small><button onclick="dvSheet('${id}')">👀 Je regarde ma feuille</button></div></div></div>
+  <div class="${k<0&&!D.done.own?'now':''}"><span class="i" aria-hidden="true">${D.done.own?'✅':'✍️'}</span><div><b>4. Mes phrases à moi</b><small>Je les remets dans l’ordre, je les complète, je les écris</small>${k<0?`<button onclick="owStart('${id}')">${D.done.own?'🔁 Je refais':D.pos.own?'▶ Je continue':'▶ Je commence'}</button>`:'<small>Après les 3 séances</small>'}</div></div>
+  <div class="${k<0&&D.done.own?'now':''}"><span class="i" aria-hidden="true">🖨️</span><div><b>Ma feuille</b><small>Mes réponses, comme sur la feuille du prof</small><button onclick="dvSheet('${id}')">👀 Je regarde ma feuille</button></div></div></div>
   <details class="pf-det"><summary>👪 Pour l’adulte à côté</summary><div class="pf-c cmt">${d.tip}<p>Les réponses restent sur cet appareil : il faut imprimer depuis le même.</p></div></details>`,{again:()=>dvOpen(id)});
 }
 
 /* ---------- déroulé d'une séance ---------- */
 function dvStart(id,k){
-  const d=dvGet(id),D=dvD(id);if(D.done[k])D.pos[k]=0;
-  mPush(mGet(d.m).slug+'/devoir-'+id+'/'+(k+1));pfFrom=d.m;
-  DW={d,D,k,s:d.seances[k]};dvGo(Math.min(D.pos[k]||0,DW.s.steps.length-1));
+  const d=dvGet(id),D=dvD(id);let s=d.seances[k];
+  if(k==='own'){s=owSeance(d,D);if(!s.steps.length){dvOpen(id);return}}
+  if(D.done[k])D.pos[k]=0;
+  mPush(mGet(d.m).slug+'/devoir-'+id+'/'+(k==='own'?'phrases':k+1));pfFrom=d.m;
+  DW={d,D,k,s};dvGo(Math.min(D.pos[k]||0,DW.s.steps.length-1));
 }
 function dvGo(i){
   if(i>=DW.s.steps.length){dvEnd();return}
   const t=DW.t=Object.assign({},DW.s.steps[i]);
-  DW.D.pos[DW.k]=i;dvSave();DW.i=i;DW.tries=0;DW.end=false;DW.msg='';DW.sel=[];DW.no=[];DW.play=null;DW.n=0;DW.got={};
+  DW.D.pos[DW.k]=i;dvSave();DW.i=i;DW.tries=0;DW.end=false;DW.msg='';DW.sel=[];DW.no=[];DW.play=null;DW.n=0;DW.bank=null;DW.peek=0;DW.cmp=0;
   if(t.opts)DW.mix=shuffle(t.opts.map((_,x)=>x));
   if(t.type==='sort')DW.ord=t.fix?t.items.map((_,x)=>x):shuffle(t.items.map((_,x)=>x));
   if(t.type==='order')DW.mix=shuffle(t.items.map((_,x)=>x));
@@ -73,6 +76,8 @@ function dvBody(t){
     ${DW.n?`<div class="dvt" style="--n:${t.cols.length}">${t.cols.map((c,ci)=>`<div><b>${dvPlain(c)}</b>${DW.ord.slice(0,DW.n).filter(x=>t.items[x][1]===ci).map(x=>`<span>${t.items[x][0]}</span>`).join('')}</div>`).join('')}</div>`:''}`}
   if(t.type==='compare')return dvCmp(t.before,t.after,t.lab,t.src);
   if(t.type==='town'){const T=D.x.town;return `<div class="dvtw"><input class="pf-in" id="dv-town" autocomplete="off" aria-label="Le nom de ma commune" placeholder="Ma commune" onkeydown="if(event.key==='Enter')dvTown()"><button class="pf-b" onclick="dvTown()">🔎 Je cherche</button></div><div id="dv-tl" role="status"></div>${T?`<p class="dvit">${esc(T.n)} (${esc(T.d)})</p>`+dvCmp(dvWms('ORTHOIMAGERY.ORTHOPHOTOS.1950-1965',T),dvWms('ORTHOIMAGERY.ORTHOPHOTOS',T),['Vers 1960','Aujourd’hui'],'Photos aériennes : IGN'):''}`}
+  if(t.type==='gaps')return owGaps(t);if(t.type==='recall')return owRecall(t);
+  if(t.type==='stop')return '<div class="pf-c ok"><span class="pf-ic">☕</span><b class="t">Mes phrases sont gardées.</b><p class="pf-s">Je peux m’arrêter ici, ou continuer.</p></div>';
   if(t.type==='write'){const v=D.a[t.key]||'';return `<textarea class="pf-in dvta" id="dv-ta" rows="7" aria-label="Ma réponse" oninput="dvType(this.value)">${esc(v)}</textarea><div id="dv-w">${dvWatch(v)}</div>`}
   return '';
 }
@@ -81,11 +86,11 @@ function dvWatch(v){
   return `${v.includes('…')?'<p class="mxm">✏️ Il reste un trou : <b>…</b> Je l’efface et j’écris la fin avec mes mots.</p>':''}${t.words?`<p class="dvwo">${t.words.map(w=>{const ok=l.includes(w[1]||w[0]);return `<span class="${ok?'ok':''}">${ok?'✔ ':''}${w[0]}</span>`}).join('')}</p>`:''}`;
 }
 function dvType(v){DW.D.a[DW.t.key]=v;DW.D.ed[DW.t.key]=1;dvSave();$('dv-w').innerHTML=dvWatch(v)}
-const dvReady=t=>t.type==='multi'?DW.sel.length>0:t.type==='order'?DW.sel.length===t.items.length:t.type==='proofs'?t.groups.every((_,g)=>DW.sel[g]!=null):true;
+const dvReady=t=>t.type==='gaps'?owFull(t):t.type==='multi'?DW.sel.length>0:t.type==='order'?DW.sel.length===t.items.length:t.type==='proofs'?t.groups.every((_,g)=>DW.sel[g]!=null):true;
 function dvDraw(first){
-  const {t,s,i,k,d}=DW,N=s.steps.length,M=mGet(d.m),chk=!DW.end&&['multi','order','proofs'].includes(t.type),nxt=DW.end||['video','compare','write','town'].includes(t.type),q=t.q;
+  const {t,s,i,k,d}=DW,N=s.steps.length,R=t.r||[0,N],M=mGet(d.m),chk=!DW.end&&['multi','order','proofs','gaps'].includes(t.type),nxt=DW.end||['video','compare','write','town','stop'].includes(t.type),q=t.q;
   const wait=t.type==='town'&&!DW.D.x.town;
-  pfShow('mx',`<div class="mxh"><button class="back" onclick="${i?`dvGo(${i-1})`:`dvOpen('${d.id}')`}" aria-label="Retour">⬅️</button><div class="mxd dvd" role="img" aria-label="Étape ${i+1} sur ${N}">${s.steps.map((_,x)=>`<i class="${x<i||x===i&&DW.end?'on':x===i?'now':''}" style="--c:${M.c}"></i>`).join('')}</div></div>
+  pfShow('mx',`<div class="mxh"><button class="back" onclick="${i?`dvGo(${i-1})`:`dvOpen('${d.id}')`}" aria-label="Retour">⬅️</button><div class="mxd dvd" role="img" aria-label="Étape ${i-R[0]+1} sur ${R[1]}">${s.steps.map((_,x)=>x<R[0]||x>=R[0]+R[1]?'':`<i class="${x<i||x===i&&DW.end?'on':x===i?'now':''}" style="--c:${M.c}"></i>`).join('')}</div></div>
   ${t.lb?`<p class="dvlb">${t.lb}</p>`:''}<div class="pf-h"><h1 class="mxq">${coNb(q)}</h1>${spk(dvPlain(q)+(t.opts?'. '+DW.mix.map(x=>dvPlain(t.opts[x])).join('. '):''))}</div>
   ${t.see||''}<div id="mx-z">${dvBody(t)}</div>
   <div role="status">${DW.msg?coNb(DW.msg):''}</div>
@@ -111,8 +116,9 @@ function dvTap(x){
 function dvTog(x){const k=DW.sel.indexOf(x);if(k>=0)DW.sel.splice(k,1);else DW.sel.push(x);DW.msg='';dvDraw()}
 function dvCheck(){
   const t=DW.t;let e=true;
+  if(t.type==='gaps'){owCheck();return}
   if(t.type==='proofs'||t.free){dvPut(DW.sel.slice());dvNext();return}
-  const good=t.type==='order'?DW.sel.every((x,i)=>x===i):DW.sel.length===t.ok.length&&DW.sel.every(x=>t.ok.includes(x));
+  const good=t.type==='order'?DW.sel.every((x,i)=>t.items[x]===t.items[i]):DW.sel.length===t.ok.length&&DW.sel.every(x=>t.ok.includes(x));
   if(good)dvOk(t.why);else e=dvNo(t.hint,t.why,()=>{DW.sel=t.type==='order'?t.items.map((_,i)=>i):t.ok.slice()});
   if(e){dvPut(DW.sel.slice());dvNote()}dvDraw();
 }
@@ -127,11 +133,11 @@ function dvSort(ci){
 }
 function dvEnd(){
   const {d,D,k}=DW,was=D.done[k];D.done[k]=1;D.pos[k]=0;dvSave();if(!was||!pfDay().done.includes(dvKey(d,k)))pfDone(dvKey(d,k),d.icon);
-  const all=d.seances.every((_,i)=>D.done[i]);
+  const all=d.seances.every((_,i)=>D.done[i]),own=k==='own';
   pfShow('mx',`${pfHead('Séance finie ✔','Séance finie.')}
-  <div class="pf-c ok"><span class="pf-ic" aria-hidden="true">${d.icon}</span><b class="t">${d.seances[k].name}</b><p class="pf-s">${all?'Toutes les réponses sont prêtes.':'Mes réponses sont gardées pour la feuille.'}</p></div>
-  <button class="pf-go" onclick="${all?`dvSheet('${d.id}')`:`dvOpen('${d.id}')`}">${all?'🖨️ Ma feuille à imprimer':'J’arrête là'}</button>
-  ${all?'':`<button class="pf-b" onclick="dvSheet('${d.id}')">👀 Je regarde ma feuille</button>`}`,{focus:true,again:()=>dvOpen(d.id)});
+  <div class="pf-c ok"><span class="pf-ic" aria-hidden="true">${d.icon}</span><b class="t">${DW.s.name}</b><p class="pf-s">${own?'Ma feuille est écrite avec mes phrases.':all?'Il reste à écrire mes phrases à moi.':'Mes réponses sont gardées pour la feuille.'}</p></div>
+  <button class="pf-go" onclick="${own?`dvSheet('${d.id}')`:`dvOpen('${d.id}')`}">${own?'🖨️ Ma feuille à imprimer':'J’arrête là'}</button>
+  ${own?'':`<button class="pf-b" onclick="dvSheet('${d.id}')">👀 Je regarde ma feuille</button>`}`,{focus:true,again:()=>dvOpen(d.id)});
 }
 
 /* ---------- deux photos, un curseur ---------- */
@@ -156,8 +162,8 @@ function dvSheet(id){
   mPush(mGet(d.m).slug+'/devoir-'+id+'/feuille');pfFrom=d.m;
   const hole=x=>x.qs.some(q=>typeof A[q.key]==='string'&&A[q.key].includes('…'));
   pfShow('mx',`<div class="dvtop"><div class="mxh"><button class="back" onclick="dvOpen('${id}')" aria-label="Retour">⬅️</button><h1 class="cot">${d.sheets.length>1?'Mes feuilles':'Ma feuille'}</h1></div>
-  ${miss>=0?`<p class="mxm">Il reste la séance ${miss+1}. Les lignes vides se remplissent aussi au stylo.</p>`:''}</div>
-  ${d.sheets.map((s,n)=>`<div class="dvtop"><button class="pf-go" onclick="dvPrint(${n})">🖨️ J’imprime : ${s.by}</button>
+  ${miss>=0?`<p class="mxm">Il reste la séance ${miss+1}. Les lignes vides se remplissent aussi au stylo.</p>`:D.done.own?'':`<p class="mxm">✍️ Avant d’imprimer, j’écris mes phrases à moi.</p><button class="pf-go" onclick="owStart('${id}')">✍️ Mes phrases à moi</button>`}</div>
+  ${d.sheets.map((s,n)=>`<div class="dvtop"><button class="${miss<0&&!D.done.own?'pf-b soft':'pf-go'}" onclick="dvPrint(${n})">🖨️ J’imprime : ${s.by}</button>
    ${hole(s)?'<p class="mxm">✏️ Il reste un trou à finir, ici ou au stylo.</p>':''}
    <details class="pf-det dvch"><summary>✏️ Je change une réponse</summary>${s.qs.filter(q=>!q.table).map(q=>`<label class="dvla"><b>Question ${q.n}</b><textarea class="pf-in" rows="3" onchange="dvEdit('${id}','${q.key}',this.value)">${esc(A[q.key]||'')}</textarea></label>`).join('')}<button class="pf-b" onclick="dvSheet('${id}')">✔ Je mets à jour la feuille</button></details></div>
    <div class="dvsheets"><article class="dvsheet" style="--k:${s.c};--h:${s.h||'7.6mm'}">
